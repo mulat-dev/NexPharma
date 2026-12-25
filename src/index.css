@@ -1,0 +1,214 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* Brand & Semantic Colors — NexPharma Design Tokens */
+  --color-primary: #087F65;
+  --color-on-primary: #FFFFFF;
+  --color-primary-dark: #05634E;
+  --color-on-primary-dark: #FFFFFF;
+  --color-primary-container: #E0F5ED;
+  --color-on-primary-container: #054738;
+
+  --color-secondary: #436559;
+  --color-on-secondary: #FFFFFF;
+  --color-secondary-container: #D7ECE4;
+  --color-on-secondary-container: #172B27;
+
+  --color-info: #2563EB;
+  --color-on-info: #FFFFFF;
+  --color-info-container: #EFF6FF;
+  --color-on-info-container: #1E40AF;
+
+  --color-warning: #D97706;
+  --color-on-warning: #2A2A2A;
+  --color-warning-container: #FEF3C7;
+  --color-on-warning-container: #92400E;
+
+  --color-error: #DC2626;
+  --color-on-error: #FFFFFF;
+  --color-error-container: #FEE2E2;
+  --color-on-error-container: #991B1B;
+
+  /* Light Surfaces & Typography */
+  --color-light-background: #F4F7F6;
+  --color-light-on-background: #172B27;
+  --color-light-surface: #FFFFFF;
+  --color-light-surface-dim: #E8EEEC;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #F4F7F6;
+  --color-light-surface-container: #ECF2F0;
+  --color-light-surface-container-high: #E2E8E6;
+  --color-light-on-surface: #172B27;
+  --color-light-on-surface-variant: #526C65;
+  --color-light-outline: #6E7A74;
+  --color-light-outline-variant: #E2E8E6;
+
+  /* Dark Surfaces & Typography */
+  --color-dark-background: #0B1613;
+  --color-dark-on-background: #E2ECE9;
+  --color-dark-surface: #11201C;
+  --color-dark-surface-dim: #0B1613;
+  --color-dark-surface-container-lowest: #0D1916;
+  --color-dark-surface-container-low: #11201C;
+  --color-dark-surface-container: #182B26;
+  --color-dark-surface-container-high: #203630;
+  --color-dark-on-surface: #E2ECE9;
+  --color-dark-on-surface-variant: #9BB5AE;
+  --color-dark-outline: #6E8780;
+  --color-dark-outline-variant: #263D37;
+
+  /* Font Families */
+  --font-headline: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-title: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-label: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius-DEFAULT: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-full: 9999px;
+
+  /* Spacing tokens */
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-page-desktop: 28px;
+  --spacing-page-mobile: 16px;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--color-light-background);
+    color: var(--color-light-on-background);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .dark body,
+  .dark {
+    background-color: var(--color-dark-background);
+    color: var(--color-dark-on-background);
+  }
+
+  button,
+  a,
+  select,
+  input,
+  textarea {
+    outline-color: var(--color-primary);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes analytics-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bar-grow-y {
+  from {
+    transform: scaleY(0);
+    opacity: 0.4;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes bar-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes svg-draw {
+  from {
+    stroke-dashoffset: 1000;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes donut-sweep {
+  from {
+    opacity: 0;
+    stroke-dashoffset: 264;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-in-soft {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-analytics-rise {
+  animation: analytics-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-bar-grow-y {
+  transform-origin: bottom center;
+  animation: bar-grow-y 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-bar-grow-x {
+  transform-origin: left center;
+  animation: bar-grow-x 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-svg-draw {
+  stroke-dasharray: 1000;
+  animation: svg-draw 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-donut-sweep {
+  animation: donut-sweep 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade-in-soft {
+  animation: fade-in-soft 0.6s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-analytics-rise,
+  .animate-bar-grow-y,
+  .animate-bar-grow-x,
+  .animate-svg-draw,
+  .animate-donut-sweep,
+  .animate-fade-in-soft {
+    animation: none !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}

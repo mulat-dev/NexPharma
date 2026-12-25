@@ -1,0 +1,580 @@
+{
+  "entities": {
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Existence-based marker document indicating verified administrator privileges.",
+      "type": "object",
+      "properties": {
+        "grantedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["grantedBy", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Non-PII staff or customer profile and RBAC role assignment.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "role": {
+          "type": "string",
+          "enum": ["chief_pharmacist", "branch_pharmacist", "storekeeper", "cashier", "delivery_courier", "accountant", "customer"]
+        },
+        "assignedBranch": {
+          "type": "string",
+          "enum": ["Main Branch — Downtown", "Northside Clinic Branch", "Westgate Express"]
+        },
+        "active": { "type": "boolean" },
+        "initials": { "type": "string", "minLength": 1, "maxLength": 4 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "role", "assignedBranch", "active", "initials", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Strictly isolated PII for a user account (email, phone, address).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "maxLength": 240 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "PharmacyConfig": {
+      "title": "PharmacyConfig",
+      "description": "Workspace-wide pharmacy configuration, active shift state, and demo seed sentinel.",
+      "type": "object",
+      "properties": {
+        "pharmacyName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "licenseId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "currency": { "type": "string", "enum": ["ETB", "USD", "EUR", "GBP"] },
+        "taxRate": { "type": "number" },
+        "enforceFefo": { "type": "boolean" },
+        "blockRestricted": { "type": "boolean" },
+        "expiryWindowDays": { "type": "number" },
+        "reservationTtlMin": { "type": "number" },
+        "requirePharmacistVerification": { "type": "boolean" },
+        "privateSignedStorage": { "type": "boolean" },
+        "enforceMfa": { "type": "boolean" },
+        "branchScopedAccess": { "type": "boolean" },
+        "sessionTimeoutMin": { "type": "number" },
+        "printerCounterName": { "type": "string", "maxLength": 120 },
+        "barcodePrinterName": { "type": "string", "maxLength": 120 },
+        "activeBranch": {
+          "type": "string",
+          "enum": ["Main Branch — Downtown", "Northside Clinic Branch", "Westgate Express"]
+        },
+        "shiftNumber": { "type": "number" },
+        "shiftOpen": { "type": "boolean" },
+        "shiftOpeningFloat": { "type": "number" },
+        "seeded": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "pharmacyName",
+        "licenseId",
+        "currency",
+        "taxRate",
+        "enforceFefo",
+        "blockRestricted",
+        "expiryWindowDays",
+        "reservationTtlMin",
+        "requirePharmacistVerification",
+        "privateSignedStorage",
+        "enforceMfa",
+        "branchScopedAccess",
+        "sessionTimeoutMin",
+        "printerCounterName",
+        "barcodePrinterName",
+        "activeBranch",
+        "shiftNumber",
+        "shiftOpen",
+        "shiftOpeningFloat",
+        "seeded",
+        "updatedAt"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Pharmacy product catalog record.",
+      "type": "object",
+      "properties": {
+        "sku": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "barcode": { "type": "string", "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 400 },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Pain & Fever",
+            "Antibiotics",
+            "Diabetes Care",
+            "Heart & BP",
+            "Vitamins",
+            "First Aid",
+            "Allergy & Cold",
+            "Digestive Health"
+          ]
+        },
+        "rxRequired": { "type": "boolean" },
+        "price": { "type": "number" },
+        "costPrice": { "type": "number" },
+        "reorderThreshold": { "type": "number" },
+        "unitLabel": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "manufacturer": { "type": "string", "maxLength": 120 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "sku",
+        "barcode",
+        "name",
+        "description",
+        "category",
+        "rxRequired",
+        "price",
+        "costPrice",
+        "reorderThreshold",
+        "unitLabel",
+        "manufacturer",
+        "updatedAt"
+      ]
+    },
+    "Batch": {
+      "title": "Batch",
+      "description": "Branch-scoped medicine batch for FEFO allocation and expiry tracking.",
+      "type": "object",
+      "properties": {
+        "batchNo": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "medicine": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "supplier": { "type": "string", "maxLength": 120 },
+        "branch": {
+          "type": "string",
+          "enum": ["Main Branch — Downtown", "Northside Clinic Branch", "Westgate Express"]
+        },
+        "expiryDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "physical": { "type": "number" },
+        "reserved": { "type": "number" },
+        "unitLabel": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "unitCost": { "type": "number" },
+        "quarantined": { "type": "boolean" },
+        "reorderThreshold": { "type": "number" },
+        "receivedDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "batchNo",
+        "productId",
+        "medicine",
+        "supplier",
+        "branch",
+        "expiryDate",
+        "physical",
+        "reserved",
+        "unitLabel",
+        "unitCost",
+        "quarantined",
+        "reorderThreshold",
+        "receivedDate",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "POS counter or online customer order record.",
+      "type": "object",
+      "properties": {
+        "channel": { "type": "string", "enum": ["POS #1", "POS #2", "Online"] },
+        "branch": {
+          "type": "string",
+          "enum": ["Main Branch — Downtown", "Northside Clinic Branch", "Westgate Express"]
+        },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "customerUid": { "type": "string", "maxLength": 128 },
+        "items": { "type": "array" },
+        "subtotal": { "type": "number" },
+        "discount": { "type": "number" },
+        "tax": { "type": "number" },
+        "total": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Card", "Cash", "Mobile", "Insurance"] },
+        "status": {
+          "type": "string",
+          "enum": ["Completed", "In Transit", "Pending Rx", "Ready for Dispatch", "Delivered"]
+        },
+        "createdAtLabel": { "type": "string", "maxLength": 40 },
+        "rxId": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "channel",
+        "branch",
+        "customerName",
+        "customerUid",
+        "items",
+        "subtotal",
+        "discount",
+        "tax",
+        "total",
+        "paymentMethod",
+        "status",
+        "createdAtLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Prescription": {
+      "title": "Prescription",
+      "description": "Submitted prescription awaiting or completing pharmacist clinical review.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "maxLength": 64 },
+        "patientUid": { "type": "string", "maxLength": 128 },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "prescriber": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "prescriberLicense": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "issuedDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "submittedAgo": { "type": "string", "maxLength": 40 },
+        "submittedTimestamp": { "type": "number" },
+        "summary": { "type": "string", "maxLength": 240 },
+        "scanFileName": { "type": "string", "maxLength": 160 },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Under Review", "Approved", "Clarify", "Rejected"]
+        },
+        "items": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "isUrgent": { "type": "boolean" },
+        "source": { "type": "string", "enum": ["Online", "Walk-in"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "patientUid",
+        "patientName",
+        "prescriber",
+        "prescriberLicense",
+        "issuedDate",
+        "submittedAgo",
+        "submittedTimestamp",
+        "summary",
+        "scanFileName",
+        "status",
+        "items",
+        "notes",
+        "isUrgent",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DeliveryStop": {
+      "title": "DeliveryStop",
+      "description": "Last-mile delivery stop linked to an online pharmacy order.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "customerUid": { "type": "string", "maxLength": 128 },
+        "courierUid": { "type": "string", "maxLength": 128 },
+        "recipient": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "address": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "zone": { "type": "string", "maxLength": 80 },
+        "distanceKm": { "type": "number" },
+        "eta": { "type": "string", "maxLength": 20 },
+        "rxRequired": { "type": "boolean" },
+        "paidOnline": { "type": "boolean" },
+        "amount": { "type": "number" },
+        "codDue": { "type": "number" },
+        "status": { "type": "string", "enum": ["In Transit", "Queued", "Delivered"] },
+        "deliveredAt": { "type": "string", "maxLength": 20 },
+        "proofRecipient": { "type": "string", "maxLength": 120 },
+        "proofNote": { "type": "string", "maxLength": 400 },
+        "idVerified": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "orderId",
+        "customerUid",
+        "courierUid",
+        "recipient",
+        "phone",
+        "address",
+        "zone",
+        "distanceKm",
+        "eta",
+        "rxRequired",
+        "paidOnline",
+        "amount",
+        "codDue",
+        "status",
+        "updatedAt"
+      ]
+    },
+    "Supplier": {
+      "title": "Supplier",
+      "description": "Approved pharmaceutical wholesaler / supplier directory record.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "contactName": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 200 },
+        "balanceDue": { "type": "number" },
+        "leadTimeDays": { "type": "number" },
+        "activeOrders": { "type": "number" },
+        "status": { "type": "string", "enum": ["Active", "On Hold"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name",
+        "contactName",
+        "phone",
+        "email",
+        "balanceDue",
+        "leadTimeDays",
+        "activeOrders",
+        "status",
+        "updatedAt"
+      ]
+    },
+    "PurchaseOrder": {
+      "title": "PurchaseOrder",
+      "description": "Stock replenishment purchase order placed with a supplier.",
+      "type": "object",
+      "properties": {
+        "supplierId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "supplierName": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "medicine": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "qty": { "type": "number" },
+        "unitCost": { "type": "number" },
+        "total": { "type": "number" },
+        "branch": {
+          "type": "string",
+          "enum": ["Main Branch — Downtown", "Northside Clinic Branch", "Westgate Express"]
+        },
+        "expectedDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "status": { "type": "string", "enum": ["Ordered", "In Transit", "Received"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "supplierId",
+        "supplierName",
+        "productId",
+        "medicine",
+        "qty",
+        "unitCost",
+        "total",
+        "branch",
+        "expectedDate",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HeldSale": {
+      "title": "HeldSale",
+      "description": "Suspended POS basket saved by a cashier for later recall.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "rxId": { "type": "string", "maxLength": 64 },
+        "items": { "type": "array" },
+        "discount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Card", "Cash", "Mobile", "Insurance"] },
+        "heldAt": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "customerName", "items", "discount", "paymentMethod", "heldAt", "createdAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "Operational alert shown in the staff notification bell popover.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "detail": { "type": "string", "maxLength": 320 },
+        "time": { "type": "string", "maxLength": 40 },
+        "type": { "type": "string", "enum": ["warning", "error", "info", "success"] },
+        "route": {
+          "type": "string",
+          "enum": [
+            "dashboard",
+            "products",
+            "inventory",
+            "pos",
+            "purchases",
+            "online-store",
+            "prescriptions",
+            "patients",
+            "returns",
+            "compliance",
+            "delivery",
+            "accounting",
+            "settings"
+          ]
+        },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "detail", "time", "type", "route", "read", "createdAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable append-only audit trail for pharmacy compliance and RBAC actions.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "actorRole": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "action": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "entityType": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "entityId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "branch": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorName", "actorRole", "action", "entityType", "entityId", "summary", "branch", "createdAt"]
+    },
+    "PatientProfile": {
+      "title": "PatientProfile",
+      "description": "Clinical patient profile with allergies, chronic conditions, refill schedule, and loyalty points.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "dob": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "allergies": { "type": "array" },
+        "chronicConditions": { "type": "array" },
+        "insuranceProvider": { "type": "string", "maxLength": 80 },
+        "loyaltyPoints": { "type": "number" },
+        "nextRefillDate": { "type": "string", "maxLength": 10 },
+        "refillMedication": { "type": "string", "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "fullName", "phone", "dob", "allergies", "chronicConditions", "insuranceProvider", "loyaltyPoints", "nextRefillDate", "refillMedication", "notes", "updatedAt"]
+    },
+    "StockReturn": {
+      "title": "StockReturn",
+      "description": "Return, customer refund, expired/damaged waste write-off, or supplier RMA record.",
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["Waste Write-Off", "Customer Refund", "Supplier RMA"] },
+        "batchId": { "type": "string", "maxLength": 128 },
+        "batchNo": { "type": "string", "maxLength": 64 },
+        "orderId": { "type": "string", "maxLength": 64 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "medicine": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "qty": { "type": "number" },
+        "amount": { "type": "number" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "status": { "type": "string", "enum": ["Recorded", "Approved", "Closed"] },
+        "branch": { "type": "string", "enum": ["Main Branch — Downtown", "Northside Clinic Branch", "Westgate Express"] },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["type", "batchId", "batchNo", "orderId", "productId", "medicine", "qty", "amount", "reason", "status", "branch", "actorUid", "actorName", "createdAt"]
+    },
+    "ControlledLedgerEntry": {
+      "title": "ControlledLedgerEntry",
+      "description": "Immutable append-only double-witness controlled substance dispensing log entry.",
+      "type": "object",
+      "properties": {
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "medicine": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "batchNo": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "qtyDispensed": { "type": "number" },
+        "patientName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "rxId": { "type": "string", "maxLength": 64 },
+        "pharmacistName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "witnessName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "branch": { "type": "string", "enum": ["Main Branch — Downtown", "Northside Clinic Branch", "Westgate Express"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "actorUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["productId", "medicine", "batchNo", "qtyDispensed", "patientName", "rxId", "pharmacistName", "witnessName", "branch", "notes", "actorUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Existence-based markers for verified administrator accounts."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Non-PII user profiles and RBAC role assignments."
+    },
+    "/users/{userId}/private/info": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Owner/admin-only private PII subcollection for user email, phone, and address."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PharmacyConfig" },
+      "description": "Workspace configuration and active cashier shift document (`pharmacy_config`)."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Master pharmacy product catalog."
+    },
+    "/batches/{batchId}": {
+      "schema": { "$ref": "#/entities/Batch" },
+      "description": "Branch-scoped medicine batch ledger for FEFO stock deduction and expiry tracking."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "POS counter and online customer orders."
+    },
+    "/prescriptions/{rxId}": {
+      "schema": { "$ref": "#/entities/Prescription" },
+      "description": "Prescription review queue and dispensing verification records."
+    },
+    "/deliveries/{deliveryId}": {
+      "schema": { "$ref": "#/entities/DeliveryStop" },
+      "description": "Courier dispatch stops and proof-of-delivery logs."
+    },
+    "/suppliers/{supplierId}": {
+      "schema": { "$ref": "#/entities/Supplier" },
+      "description": "Approved pharmaceutical suppliers and payables."
+    },
+    "/purchaseOrders/{poId}": {
+      "schema": { "$ref": "#/entities/PurchaseOrder" },
+      "description": "Supplier purchase orders and receiving statuses."
+    },
+    "/heldSales/{holdId}": {
+      "schema": { "$ref": "#/entities/HeldSale" },
+      "description": "Suspended POS baskets belonging to cashiers."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "Operational notifications and alert bell items for staff."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Immutable append-only compliance audit logs."
+    },
+    "/patients/{patientId}": {
+      "schema": { "$ref": "#/entities/PatientProfile" },
+      "description": "Patient clinical profiles, allergies, chronic conditions, refill reminders, and loyalty points."
+    },
+    "/stockReturns/{returnId}": {
+      "schema": { "$ref": "#/entities/StockReturn" },
+      "description": "Waste write-offs, customer refunds, and supplier return authorizations (RMA)."
+    },
+    "/controlledLedger/{entryId}": {
+      "schema": { "$ref": "#/entities/ControlledLedgerEntry" },
+      "description": "Immutable double-witness controlled substance dispensing ledger."
+    }
+  }
+}

@@ -1,0 +1,240 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Delivery Portal — Smart Pharmacy</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="d25bea6c9821a447===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#087F65',
+        'on-primary': '#FFFFFF',
+        'primary-dark': '#05634E',
+        'on-primary-dark': '#FFFFFF',
+        'primary-container': '#E0F5ED',
+        'on-primary-container': '#054738',
+        'secondary': '#436559',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#D7ECE4',
+        'on-secondary-container': '#172B27',
+        'info': '#2563EB',
+        'on-info': '#FFFFFF',
+        'info-container': '#EFF6FF',
+        'on-info-container': '#1E40AF',
+        'warning': '#D97706',
+        'on-warning': '#2A2A2A',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#92400E',
+        'error': '#DC2626',
+        'on-error': '#FFFFFF',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+        'light-background': '#F4F7F6',
+        'light-on-background': '#172B27',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#E8EEEC',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F4F7F6',
+        'light-surface-container': '#ECF2F0',
+        'light-surface-container-high': '#E2E8E6',
+        'light-on-surface': '#172B27',
+        'light-on-surface-variant': '#526C65',
+        'light-outline': '#6E7A74',
+        'light-outline-variant': '#E2E8E6',
+        'dark-background': '#0B1613',
+        'dark-on-background': '#E2ECE9',
+        'dark-surface': '#11201C',
+        'dark-surface-dim': '#0B1613',
+        'dark-surface-container-lowest': '#0D1916',
+        'dark-surface-container-low': '#11201C',
+        'dark-surface-container': '#182B26',
+        'dark-surface-container-high': '#203630',
+        'dark-on-surface': '#E2ECE9',
+        'dark-on-surface-variant': '#9BB5AE',
+        'dark-outline': '#6E8780',
+        'dark-outline-variant': '#263D37',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-desktop': '28px',
+        'page-mobile': '16px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+
+  <div class="min-h-screen flex flex-col max-w-md mx-auto bg-light-background">
+    <!-- Mobile Delivery Header -->
+    <header class="bg-light-surface border-b border-light-outline-variant px-page-mobile py-gutter-md flex items-center justify-between sticky top-0 z-20">
+      <div class="flex items-center gap-gutter-sm">
+        <span class="w-9 h-9 rounded bg-primary text-on-primary flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">local_shipping</span>
+        </span>
+        <div class="flex flex-col">
+          <span class="font-title text-title-md text-light-on-surface leading-tight" data-design-text-token="title-md">Delivery Portal</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant leading-tight" data-design-text-token="body-sm">Carlos Mendez · Main Branch</span>
+        </div>
+      </div>
+      <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">On Duty</span>
+    </header>
+
+    <!-- Main Mobile Content -->
+    <main class="flex-1 p-page-mobile flex flex-col gap-gutter-md">
+      <!-- Summary Strip -->
+      <section aria-label="Shift Summary" class="grid grid-cols-2 gap-gutter-sm">
+        <div class="bg-light-surface border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">Assigned Stops</span>
+          <span class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">4</span>
+        </div>
+        <div class="bg-light-surface border border-light-outline-variant rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">COD to Collect</span>
+          <span class="font-headline text-headline-md text-light-on-surface tabular-nums" data-design-text-token="headline-md">$48.50</span>
+        </div>
+      </section>
+
+      <!-- Active Stop Card -->
+      <section aria-label="Current Delivery" class="bg-light-surface border border-primary rounded-lg p-gutter-md shadow-sm flex flex-col gap-gutter-md">
+        <header class="flex items-start justify-between gap-gutter-sm">
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-mono text-mono-sm text-primary" data-design-text-token="mono-sm">ACTIVE STOP · ORD-8492</span>
+            <h1 class="font-headline text-headline-sm text-light-on-surface" data-design-text-token="headline-sm">Marcus Sterling</h1>
+          </div>
+          <span class="inline-flex items-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-info-container text-on-info-container font-label text-label-sm shrink-0" data-design-text-token="label-sm">In Transit</span>
+        </header>
+
+        <div class="flex flex-col gap-gutter-xs text-light-on-surface">
+          <div class="flex items-start gap-gutter-xs">
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant shrink-0 mt-0.5" aria-hidden="true">location_on</span>
+            <span class="font-body text-body-md" data-design-text-token="body-md">142 Oakridge Ave, Apt 4B · Downtown Zone (1.4 km)</span>
+          </div>
+          <div class="flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-[18px] text-primary shrink-0" aria-hidden="true">verified_user</span>
+            <span class="font-body text-body-sm text-on-primary-container" data-design-text-token="body-sm">Rx Package · Verify recipient ID on hand-off</span>
+          </div>
+          <div class="flex items-center gap-gutter-xs">
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant shrink-0" aria-hidden="true">payments</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">Paid Online ($128.40) · No COD due</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
+          <button type="button" class="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-sm rounded bg-light-surface text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container font-label text-label-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">call</span>
+            <span data-design-text-token="label-md">Call</span>
+          </button>
+          <button type="button" class="inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-sm rounded bg-light-surface text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container font-label text-label-md">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">directions</span>
+            <span data-design-text-token="label-md">Navigate</span>
+          </button>
+        </div>
+
+        <button type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs min-h-[44px] px-gutter-md rounded bg-primary text-on-primary hover:bg-primary-dark font-label text-label-lg transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">photo_camera</span>
+          <span data-design-text-token="label-lg">Record Proof of Delivery</span>
+        </button>
+      </section>
+
+      <!-- Upcoming Stops -->
+      <section aria-label="Upcoming Stops" class="flex flex-col gap-gutter-sm">
+        <h2 class="font-title text-title-md text-light-on-surface" data-design-text-token="title-md">Next Stops (3)</h2>
+
+        <div class="bg-light-surface border border-light-outline-variant rounded-lg divide-y divide-light-outline-variant">
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col">
+              <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">ORD-8489 · ETA 15:20</span>
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Elena Rostova · 88 Maple St</span>
+            </div>
+            <span class="font-label text-label-sm text-on-warning-container bg-warning-container px-gutter-sm py-gutter-xs rounded-full tabular-nums shrink-0" data-design-text-token="label-sm">COD $48.50</span>
+          </div>
+
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col">
+              <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">ORD-8485 · ETA 15:45</span>
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Priya Nair · 310 Cedar Blvd</span>
+            </div>
+            <span class="font-label text-label-sm text-on-primary-container bg-primary-container px-gutter-sm py-gutter-xs rounded-full shrink-0" data-design-text-token="label-sm">Paid</span>
+          </div>
+
+          <div class="p-gutter-md flex items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col">
+              <span class="font-mono text-mono-sm text-light-on-surface-variant" data-design-text-token="mono-sm">ORD-8481 · ETA 16:10</span>
+              <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">David Okafor · 19 Birch Ln</span>
+            </div>
+            <span class="font-label text-label-sm text-on-primary-container bg-primary-container px-gutter-sm py-gutter-xs rounded-full shrink-0" data-design-text-token="label-sm">Paid</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+
+
+</body></html>
