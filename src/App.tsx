@@ -30,7 +30,7 @@ import { SettingsView } from './views/SettingsView';
 import { VerifyReceiptView } from './views/VerifyReceiptView';
 import { LanguageProvider } from './utils/i18n';
 
-function SmartPharmacyRouter() {
+function NexPharmaRouter() {
   const {
     activeRoute,
     authReady,
@@ -208,7 +208,7 @@ export default function App() {
                 </span>
               </div>
             ) : null}
-            <SmartPharmacyRouter />
+            <NexPharmaRouter />
           </PharmacyProvider>
         </LanguageProvider>
       </IconContext.Provider>
