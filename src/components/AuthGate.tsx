@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ShieldCheck,
   LockKey as Lock,
@@ -7,11 +7,22 @@ import {
   SpinnerGap as Loader2,
 } from '@phosphor-icons/react';
 import { BrandLogo } from './BrandLogo';
-import { signInWithGoogle } from '../firebase';
+import { getRedirectSignInResult, signInWithGoogle } from '../firebase';
 
 export function AuthGate({ offline }: { offline?: boolean }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    getRedirectSignInResult().catch((err) => {
+      const msg = err instanceof Error ? err.message : 'Unable to complete redirect sign-in.';
+      if (msg.includes('unauthorized-domain')) {
+        setError('This domain is not yet authorized in Firebase Auth.');
+      } else {
+        setError(msg);
+      }
+    });
+  }, []);
 
   const handleGoogleSignIn = async () => {
     setLoading(true);
@@ -19,10 +30,15 @@ export function AuthGate({ offline }: { offline?: boolean }) {
     try {
       await signInWithGoogle();
     } catch (err) {
+      const code = (err as { code?: string })?.code ?? '';
       const msg = err instanceof Error ? err.message : 'Unable to sign in with Google.';
-      if (msg.includes('popup-closed-by-user')) {
+      if (code === 'auth/cancelled-popup-request') {
+        return;
+      } else if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed-by-user')) {
         setError('Sign-in popup was closed before completing.');
-      } else if (msg.includes('unauthorized-domain')) {
+      } else if (code === 'auth/popup-blocked' || msg.includes('popup-blocked')) {
+        setError('Your browser blocked the Google sign-in popup. Please allow popups for this site and click Continue with Google again.');
+      } else if (code === 'auth/unauthorized-domain' || msg.includes('unauthorized-domain')) {
         setError('This preview domain is not yet authorized in Firebase Auth.');
       } else {
         setError(msg);
