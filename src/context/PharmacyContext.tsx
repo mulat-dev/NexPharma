@@ -235,8 +235,38 @@ function tsToIso(val: unknown): string {
   return typeof val === 'string' ? val : new Date().toISOString();
 }
 
+const LOCAL_STATE_KEY = 'nexpharma_local_state_v1';
+
+const LOCAL_ADMIN_PROFILE: UserProfile = {
+  uid: 'local-admin',
+  displayName: 'Mulat Tesfaye',
+  role: 'chief_pharmacist',
+  assignedBranch: 'Main Branch — Downtown',
+  active: true,
+  initials: 'MT',
+  email: 'mullertesfaye101@gmail.com',
+};
+
+function loadLocalState(): PharmacyState {
+  try {
+    const raw = window.localStorage.getItem(LOCAL_STATE_KEY);
+    if (!raw) return INITIAL_STATE;
+    const parsed = JSON.parse(raw) as Partial<PharmacyState>;
+    return {
+      ...INITIAL_STATE,
+      ...parsed,
+      settings: {
+        ...INITIAL_STATE.settings,
+        ...(parsed.settings ?? {}),
+      },
+    };
+  } catch {
+    return INITIAL_STATE;
+  }
+}
+
 export function PharmacyProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<PharmacyState>(EMPTY_STATE);
+  const [state, setState] = useState<PharmacyState>(() => loadLocalState());
   const [activeRoute, setActiveRouteState] = useState<RouteId>('dashboard');
   const [globalSearch, setGlobalSearch] = useState('');
   const [posPreload, setPosPreload] = useState<{ customerName: string; rxId?: string; items: CartItem[] } | null>(null);
@@ -289,16 +319,16 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  // Auth readiness gate
+  // Auth readiness gate (opens directly with local persistent data when not signed in)
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setAuthUser(user);
       if (!user) {
-        setUserProfile(null);
-        setState(EMPTY_STATE);
-        setIsSeeded(false);
+        setUserProfile(LOCAL_ADMIN_PROFILE);
+        setState(loadLocalState());
+        setIsSeeded(true);
+        setIsDbLoading(false);
         setAuthReady(true);
-        initRouteDoneRef.current = false;
         return;
       }
       setIsDbLoading(true);
@@ -329,12 +359,22 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
     return unsubscribe;
   }, [reportWriteError]);
 
-  // Real-time Firestore subscriptions (bounded with limit, cleaned up on unmount/role change)
+  // Persist local state to localStorage when operating without Firebase Auth
+  useEffect(() => {
+    if (!authReady || authUser) return;
+    try {
+      window.localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(state));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [authReady, authUser, state]);
+
+  // Real-time Firestore subscriptions (only when authenticated with Firebase)
   const uid = userProfile?.uid ?? '';
   const role = userProfile?.role ?? '';
 
   useEffect(() => {
-    if (!authReady || !uid || !role) return;
+    if (!authReady || !authUser || !uid || !role) return;
     const unsubs: Array<() => void> = [];
     const staffAccess = isStaffRole(role as UserProfile['role']);
     setIsDbLoading(true);
@@ -868,7 +908,7 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
   const setActiveBranch = useCallback(
     (branch: BranchName) => {
       setState((prev) => ({ ...prev, activeBranch: branch }));
-      if (isStaff && isSeeded) {
+      if (authUser && isStaff && isSeeded) {
         updateDoc(doc(db, 'settings', 'pharmacy_config'), {
           activeBranch: branch,
           updatedAt: serverTimestamp(),
@@ -876,7 +916,7 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
       }
       pushToast(`Switched active branch to ${branch}`, 'info');
     },
-    [isStaff, isSeeded, pushToast, reportWriteError]
+    [authUser, isStaff, isSeeded, pushToast, reportWriteError]
   );
 
   const markNotificationRead = useCallback(
@@ -885,22 +925,28 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         ...prev,
         notifications: prev.notifications.map((n) => (n.id === id ? { ...n, read: true } : n)),
       }));
+      if (!authUser) return;
       updateDoc(doc(db, 'notifications', sanitizeId(id)), { read: true }).catch((err) =>
         reportWriteError(err, OperationType.UPDATE, `notifications/${id}`)
       );
     },
-    [reportWriteError]
+    [authUser, reportWriteError]
   );
 
   const markAllNotificationsRead = useCallback(() => {
     const unread = state.notifications.filter((n) => !n.read);
     if (unread.length === 0) return;
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) => ({ ...n, read: true })),
+    }));
+    if (!authUser) return;
     const wb = writeBatch(db);
     for (const n of unread) {
       wb.update(doc(db, 'notifications', sanitizeId(n.id)), { read: true });
     }
     wb.commit().catch((err) => reportWriteError(err, OperationType.UPDATE, 'notifications'));
-  }, [state.notifications, reportWriteError]);
+  }, [authUser, state.notifications, reportWriteError]);
 
   const receiveGoods = useCallback(
     (payload: {
@@ -940,6 +986,15 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         route: 'inventory',
         read: false,
       };
+      if (!authUser) {
+        setState((prev) => ({
+          ...prev,
+          batches: [newBatch, ...prev.batches],
+          notifications: [ntf, ...prev.notifications],
+        }));
+        pushToast(`Received ${payload.qty} ${product.unitLabel} as batch ${newBatch.batchNo}`);
+        return;
+      }
       const wb = writeBatch(db);
       wb.set(doc(db, 'batches', batchId), serializeBatch(newBatch));
       wb.set(doc(db, 'notifications', ntf.id), serializeNotification(ntf));
@@ -950,7 +1005,7 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         })
         .catch((err) => reportWriteError(err, OperationType.WRITE, `batches/${batchId}`));
     },
-    [state.products, userProfile, pushToast, reportWriteError]
+    [authUser, state.products, userProfile, pushToast, reportWriteError]
   );
 
   const transferBranchStock = useCallback(
@@ -963,6 +1018,32 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
       if (source.branch === payload.targetBranch) {
         pushToast('Choose a different destination branch.', 'warning');
         return false;
+      }
+      if (!authUser) {
+        setState((prev) => {
+          const existing = prev.batches.find(
+            (b) => b.batchNo === source.batchNo && b.branch === payload.targetBranch
+          );
+          const updated = prev.batches.map((b) => {
+            if (b.id === source.id) return { ...b, physical: b.physical - payload.qty };
+            if (existing && b.id === existing.id) return { ...b, physical: b.physical + payload.qty };
+            return b;
+          });
+          if (!existing) {
+            const targetId = sanitizeId(`bat-tr-${Date.now()}`);
+            updated.push({
+              ...source,
+              id: targetId,
+              branch: payload.targetBranch,
+              physical: payload.qty,
+              reserved: 0,
+              receivedDate: getTodayIso(),
+            });
+          }
+          return { ...prev, batches: updated };
+        });
+        pushToast(`Transferred ${payload.qty} ${source.unitLabel} of ${source.batchNo} to ${payload.targetBranch}`);
+        return true;
       }
       const wb = writeBatch(db);
       wb.update(doc(db, 'batches', sanitizeId(source.id)), {
@@ -1005,7 +1086,7 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         .catch((err) => reportWriteError(err, OperationType.WRITE, 'batches'));
       return true;
     },
-    [state.batches, userProfile, pushToast, reportWriteError]
+    [authUser, state.batches, userProfile, pushToast, reportWriteError]
   );
 
   const toggleQuarantineBatch = useCallback(
@@ -1013,6 +1094,19 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
       const batch = state.batches.find((b) => b.id === batchId);
       if (!batch || !userProfile) return;
       const nextVal = !batch.quarantined;
+      if (!authUser) {
+        setState((prev) => ({
+          ...prev,
+          batches: prev.batches.map((b) => (b.id === batchId ? { ...b, quarantined: nextVal } : b)),
+        }));
+        pushToast(
+          nextVal
+            ? `Batch ${batch.batchNo} placed in quarantine and excluded from FEFO.`
+            : `Batch ${batch.batchNo} restored to eligible stock.`,
+          nextVal ? 'warning' : 'success'
+        );
+        return;
+      }
       updateDoc(doc(db, 'batches', sanitizeId(batchId)), {
         quarantined: nextVal,
         updatedAt: serverTimestamp(),
@@ -1035,7 +1129,7 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         })
         .catch((err) => reportWriteError(err, OperationType.UPDATE, `batches/${batchId}`));
     },
-    [state.batches, userProfile, pushToast, reportWriteError]
+    [authUser, state.batches, userProfile, pushToast, reportWriteError]
   );
 
   const adjustBatchQuantity = useCallback(
@@ -1043,12 +1137,19 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
       const batch = state.batches.find((b) => b.id === batchId);
       if (!batch) return;
       const nextPhysical = Math.max(batch.reserved, batch.physical + delta);
+      if (!authUser) {
+        setState((prev) => ({
+          ...prev,
+          batches: prev.batches.map((b) => (b.id === batchId ? { ...b, physical: nextPhysical } : b)),
+        }));
+        return;
+      }
       updateDoc(doc(db, 'batches', sanitizeId(batchId)), {
         physical: nextPhysical,
         updatedAt: serverTimestamp(),
       }).catch((err) => reportWriteError(err, OperationType.UPDATE, `batches/${batchId}`));
     },
-    [state.batches, reportWriteError]
+    [authUser, state.batches, reportWriteError]
   );
 
   const completePosSale = useCallback(
@@ -1138,6 +1239,17 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
       };
       wb.set(doc(db, 'notifications', ntf.id), serializeNotification(ntf));
 
+      if (!authUser) {
+        setState((prev) => ({
+          ...prev,
+          batches: workingBatches,
+          orders: [order, ...prev.orders],
+          notifications: [ntf, ...prev.notifications],
+        }));
+        pushToast(`Sale ${order.id} completed. Stock updated via FEFO.`);
+        return order;
+      }
+
       wb.commit()
         .then(() => {
           pushToast(`Sale ${order.id} completed. Stock updated via FEFO.`);
@@ -1154,7 +1266,7 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
 
       return order;
     },
-    [state.activeBranch, state.batches, state.orders, state.products, state.settings.taxRate, userProfile, pushToast, reportWriteError]
+    [authUser, state.activeBranch, state.batches, state.orders, state.products, state.settings.taxRate, userProfile, pushToast, reportWriteError]
   );
 
   const holdPosSale = useCallback(
@@ -1166,26 +1278,46 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         id: holdId,
         heldAt: new Date().toTimeString().slice(0, 5),
       };
+      if (!authUser) {
+        setState((prev) => ({ ...prev, heldSales: [held, ...prev.heldSales] }));
+        pushToast(`Held sale ${held.id} for ${held.customerName}.`, 'info');
+        return;
+      }
       setDoc(doc(db, 'heldSales', holdId), serializeHeldSale(held, userProfile.uid))
         .then(() => pushToast(`Held sale ${held.id} for ${held.customerName}.`, 'info'))
         .catch((err) => reportWriteError(err, OperationType.CREATE, `heldSales/${holdId}`));
     },
-    [userProfile, pushToast, reportWriteError]
+    [authUser, userProfile, pushToast, reportWriteError]
   );
 
   const removeHeldSale = useCallback(
     (id: string) => {
+      if (!authUser) {
+        setState((prev) => ({ ...prev, heldSales: prev.heldSales.filter((h) => h.id !== id) }));
+        return;
+      }
       deleteDoc(doc(db, 'heldSales', sanitizeId(id))).catch((err) =>
         reportWriteError(err, OperationType.DELETE, `heldSales/${id}`)
       );
     },
-    [reportWriteError]
+    [authUser, reportWriteError]
   );
 
   const toggleShift = useCallback(() => {
     if (!isSeeded) return;
     const nextOpen = !state.shiftOpen;
     const nextNum = nextOpen ? state.shiftNumber + 1 : state.shiftNumber;
+    if (!authUser) {
+      setState((prev) => ({ ...prev, shiftOpen: nextOpen, shiftNumber: nextNum }));
+      if (nextOpen) recordShiftStart(nextNum, Date.now());
+      pushToast(
+        nextOpen
+          ? `Opened Cashier Shift #${nextNum}.`
+          : `Cashier Shift #${state.shiftNumber} closed and reconciled.`,
+        'info'
+      );
+      return;
+    }
     updateDoc(doc(db, 'settings', 'pharmacy_config'), {
       shiftOpen: nextOpen,
       shiftNumber: nextNum,
@@ -1201,11 +1333,27 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         );
       })
       .catch((err) => reportWriteError(err, OperationType.UPDATE, 'settings/pharmacy_config'));
-  }, [isSeeded, state.shiftOpen, state.shiftNumber, pushToast, reportWriteError]);
+  }, [authUser, isSeeded, state.shiftOpen, state.shiftNumber, pushToast, reportWriteError]);
 
   const updateRxStatus = useCallback(
     (id: string, status: RxStatus, notes: string) => {
       if (!userProfile) return;
+      if (!authUser) {
+        setState((prev) => ({
+          ...prev,
+          prescriptions: prev.prescriptions.map((p) =>
+            p.id === id ? { ...p, status, notes: notes.trim().slice(0, 1000) } : p
+          ),
+          orders: prev.orders.map((o) =>
+            o.rxId === id && o.status !== 'Delivered'
+              ? { ...o, status: status === 'Approved' ? 'Ready for Dispatch' : 'Pending Rx' }
+              : o
+          ),
+        }));
+        const tone = status === 'Approved' ? 'success' : status === 'Rejected' ? 'error' : 'warning';
+        pushToast(`${id} marked as ${status}.`, tone);
+        return;
+      }
       const wb = writeBatch(db);
       wb.update(doc(db, 'prescriptions', sanitizeId(id)), {
         status,
@@ -1227,7 +1375,7 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         })
         .catch((err) => reportWriteError(err, OperationType.UPDATE, `prescriptions/${id}`));
     },
-    [state.orders, state.activeBranch, userProfile, pushToast, reportWriteError]
+    [authUser, state.orders, state.activeBranch, userProfile, pushToast, reportWriteError]
   );
 
   const toggleRxItemChecked = useCallback(
@@ -1237,12 +1385,21 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
       const nextItems = rx.items.map((item) =>
         item.productId === productId ? { ...item, checked: !item.checked } : item
       );
+      if (!authUser) {
+        setState((prev) => ({
+          ...prev,
+          prescriptions: prev.prescriptions.map((p) =>
+            p.id === rxId ? { ...p, items: nextItems } : p
+          ),
+        }));
+        return;
+      }
       updateDoc(doc(db, 'prescriptions', sanitizeId(rxId)), {
         items: nextItems,
         updatedAt: serverTimestamp(),
       }).catch((err) => reportWriteError(err, OperationType.UPDATE, `prescriptions/${rxId}`));
     },
-    [state.prescriptions, reportWriteError]
+    [authUser, state.prescriptions, reportWriteError]
   );
 
   const loadRxIntoPos = useCallback(
@@ -1314,12 +1471,21 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         read: false,
       };
       wb.set(doc(db, 'notifications', ntf.id), serializeNotification(ntf));
+      if (!authUser) {
+        setState((prev) => ({
+          ...prev,
+          prescriptions: [newRx, ...prev.prescriptions],
+          notifications: [ntf, ...prev.notifications],
+        }));
+        pushToast(`Prescription ${rxId} submitted for licensed pharmacist review.`);
+        return newRx;
+      }
       wb.commit()
         .then(() => pushToast(`Prescription ${rxId} submitted for licensed pharmacist review.`))
         .catch((err) => reportWriteError(err, OperationType.CREATE, `prescriptions/${rxId}`));
       return newRx;
     },
-    [state.prescriptions.length, state.products, userProfile, getProductStock, pushToast, reportWriteError]
+    [authUser, state.prescriptions.length, state.products, userProfile, getProductStock, pushToast, reportWriteError]
   );
 
   const placeOnlineOrder = useCallback(
@@ -1396,13 +1562,23 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         read: false,
       };
       wb.set(doc(db, 'notifications', ntf.id), serializeNotification(ntf));
+      if (!authUser) {
+        setState((prev) => ({
+          ...prev,
+          orders: [order, ...prev.orders],
+          deliveries: [stop, ...prev.deliveries],
+          notifications: [ntf, ...prev.notifications],
+        }));
+        pushToast(`Order ${orderId} placed and queued in Delivery Portal.`);
+        return order;
+      }
       wb.commit()
         .then(() => pushToast(`Order ${orderId} placed and queued in Delivery Portal.`))
         .catch((err) => reportWriteError(err, OperationType.WRITE, `orders/${orderId}`));
 
       return order;
     },
-    [state.activeBranch, state.orders, state.products, state.settings.taxRate, userProfile, getProductStock, pushToast, reportWriteError]
+    [authUser, state.activeBranch, state.orders, state.products, state.settings.taxRate, userProfile, getProductStock, pushToast, reportWriteError]
   );
 
   const recordProofOfDelivery = useCallback(
@@ -1450,6 +1626,42 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         });
       }
 
+      if (!authUser) {
+        const deliveredAt = new Date().toTimeString().slice(0, 5);
+        setState((prev) => {
+          const remainingActive = prev.deliveries.some(
+            (d) => d.id !== payload.deliveryId && d.status === 'In Transit'
+          );
+          let promoted = false;
+          return {
+            ...prev,
+            deliveries: prev.deliveries.map((d) => {
+              if (d.id === payload.deliveryId) {
+                return {
+                  ...d,
+                  status: 'Delivered',
+                  deliveredAt,
+                  proofRecipient: payload.recipientName.trim().slice(0, 120),
+                  proofNote: payload.note.trim().slice(0, 400),
+                  idVerified: payload.idVerified,
+                  codDue: payload.codCollected ? 0 : d.codDue,
+                };
+              }
+              if (!remainingActive && !promoted && d.status === 'Queued') {
+                promoted = true;
+                return { ...d, status: 'In Transit' };
+              }
+              return d;
+            }),
+            orders: prev.orders.map((o) =>
+              o.id === stop.orderId ? { ...o, status: 'Delivered' } : o
+            ),
+          };
+        });
+        pushToast(`Proof of delivery recorded for ${stop.orderId}.`);
+        return;
+      }
+
       wb.commit()
         .then(() => {
           pushToast(`Proof of delivery recorded for ${stop.orderId}.`);
@@ -1464,27 +1676,40 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         })
         .catch((err) => reportWriteError(err, OperationType.UPDATE, `deliveries/${payload.deliveryId}`));
     },
-    [state.deliveries, state.orders, state.activeBranch, userProfile, pushToast, reportWriteError]
+    [authUser, state.deliveries, state.orders, state.activeBranch, userProfile, pushToast, reportWriteError]
   );
 
   const addProduct = useCallback(
     (product: Omit<Product, 'id'>) => {
       const id = sanitizeId(`prod-${Date.now()}`);
+      if (!authUser) {
+        setState((prev) => ({ ...prev, products: [{ ...product, id }, ...prev.products] }));
+        pushToast(`Added ${product.name} to catalog.`);
+        return;
+      }
       setDoc(doc(db, 'products', id), serializeProduct(product))
         .then(() => pushToast(`Added ${product.name} to catalog.`))
         .catch((err) => reportWriteError(err, OperationType.CREATE, `products/${id}`));
     },
-    [pushToast, reportWriteError]
+    [authUser, pushToast, reportWriteError]
   );
 
   const updateProduct = useCallback(
     (product: Product) => {
       const id = sanitizeId(product.id);
+      if (!authUser) {
+        setState((prev) => ({
+          ...prev,
+          products: prev.products.map((p) => (p.id === product.id ? product : p)),
+        }));
+        pushToast(`Updated ${product.name}.`);
+        return;
+      }
       updateDoc(doc(db, 'products', id), serializeProduct(product))
         .then(() => pushToast(`Updated ${product.name}.`))
         .catch((err) => reportWriteError(err, OperationType.UPDATE, `products/${id}`));
     },
-    [pushToast, reportWriteError]
+    [authUser, pushToast, reportWriteError]
   );
 
   const createPurchaseOrder = useCallback(
@@ -1506,6 +1731,17 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         expectedDate: payload.expectedDate,
         status: 'Ordered',
       };
+      if (!authUser) {
+        setState((prev) => ({
+          ...prev,
+          purchaseOrders: [po, ...prev.purchaseOrders],
+          suppliers: prev.suppliers.map((s) =>
+            s.id === supplier.id ? { ...s, activeOrders: s.activeOrders + 1 } : s
+          ),
+        }));
+        pushToast(`Created purchase order ${po.id} with ${supplier.name}.`);
+        return;
+      }
       const wb = writeBatch(db);
       wb.set(doc(db, 'purchaseOrders', poId), serializePurchaseOrder(po));
       wb.update(doc(db, 'suppliers', sanitizeId(supplier.id)), {
@@ -1519,7 +1755,7 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         })
         .catch((err) => reportWriteError(err, OperationType.WRITE, `purchaseOrders/${poId}`));
     },
-    [state.activeBranch, state.products, state.purchaseOrders.length, state.suppliers, userProfile, pushToast, reportWriteError]
+    [authUser, state.activeBranch, state.products, state.purchaseOrders.length, state.suppliers, userProfile, pushToast, reportWriteError]
   );
 
   const receivePurchaseOrder = useCallback(
@@ -1547,6 +1783,22 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         receivedDate: getTodayIso(),
       };
       const supplier = state.suppliers.find((s) => s.id === po.supplierId);
+      if (!authUser) {
+        setState((prev) => ({
+          ...prev,
+          batches: [newBatch, ...prev.batches],
+          purchaseOrders: prev.purchaseOrders.map((p) =>
+            p.id === poId ? { ...p, status: 'Received' } : p
+          ),
+          suppliers: supplier
+            ? prev.suppliers.map((s) =>
+                s.id === supplier.id ? { ...s, activeOrders: Math.max(0, s.activeOrders - 1) } : s
+              )
+            : prev.suppliers,
+        }));
+        pushToast(`Received ${po.id} into batch ${batchNo}.`);
+        return;
+      }
       const wb = writeBatch(db);
       wb.set(doc(db, 'batches', batchId), serializeBatch(newBatch));
       wb.update(doc(db, 'purchaseOrders', sanitizeId(poId)), {
@@ -1566,12 +1818,17 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         })
         .catch((err) => reportWriteError(err, OperationType.WRITE, `purchaseOrders/${poId}`));
     },
-    [state.batches.length, state.products, state.purchaseOrders, state.suppliers, userProfile, pushToast, reportWriteError]
+    [authUser, state.batches.length, state.products, state.purchaseOrders, state.suppliers, userProfile, pushToast, reportWriteError]
   );
 
   const updateSettings = useCallback(
     (settings: PharmacySettings) => {
       if (!userProfile) return;
+      if (!authUser) {
+        setState((prev) => ({ ...prev, settings, lastSavedAt: new Date().toISOString() }));
+        pushToast('Settings saved locally.');
+        return;
+      }
       const ref = doc(db, 'settings', 'pharmacy_config');
       const payload = serializeConfig(settings, {
         activeBranch: state.activeBranch,
@@ -1587,13 +1844,28 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         })
         .catch((err) => reportWriteError(err, OperationType.WRITE, 'settings/pharmacy_config'));
     },
-    [state.activeBranch, state.shiftNumber, state.shiftOpen, state.shiftOpeningFloat, isSeeded, userProfile, pushToast, reportWriteError]
+    [authUser, state.activeBranch, state.shiftNumber, state.shiftOpen, state.shiftOpeningFloat, isSeeded, userProfile, pushToast, reportWriteError]
   );
 
   const savePatientProfile = useCallback(
     (patient: Omit<PatientProfile, 'id'> & { id?: string }) => {
       if (!userProfile) return;
       const id = sanitizeId(patient.id || `pat-${Date.now()}`);
+      if (!authUser) {
+        const record: PatientProfile = {
+          ...patient,
+          id,
+          ownerUid: patient.ownerUid || '',
+        };
+        setState((prev) => ({
+          ...prev,
+          patients: patient.id
+            ? prev.patients.map((p) => (p.id === patient.id ? record : p))
+            : [record, ...prev.patients],
+        }));
+        pushToast(patient.id ? `Updated profile for ${patient.fullName}.` : `Created patient profile for ${patient.fullName}.`);
+        return;
+      }
       const payload = serializePatient({
         ...patient,
         ownerUid: patient.ownerUid || (isStaff ? '' : userProfile.uid),
@@ -1607,13 +1879,36 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         })
         .catch((err) => reportWriteError(err, OperationType.WRITE, `patients/${id}`));
     },
-    [userProfile, isStaff, state.activeBranch, pushToast, reportWriteError]
+    [authUser, userProfile, isStaff, state.activeBranch, pushToast, reportWriteError]
   );
 
   const recordStockReturn = useCallback(
     (entry: Omit<StockReturnRecord, 'id' | 'createdAtLabel' | 'actorName' | 'branch'>) => {
       if (!userProfile) return;
       const id = sanitizeId(`ret-${Date.now()}`);
+      if (!authUser) {
+        const localRec: StockReturnRecord = {
+          ...entry,
+          id,
+          actorName: userProfile.displayName,
+          branch: state.activeBranch,
+          createdAtLabel: getNowTimestamp(),
+        };
+        setState((prev) => ({
+          ...prev,
+          stockReturns: [localRec, ...prev.stockReturns],
+          batches:
+            entry.type === 'Waste Write-Off' && entry.batchId
+              ? prev.batches.map((b) =>
+                  b.id === entry.batchId
+                    ? { ...b, physical: Math.max(b.reserved, b.physical - entry.qty) }
+                    : b
+                )
+              : prev.batches,
+        }));
+        pushToast(`${entry.type} recorded for ${entry.medicine} (${entry.qty} units).`);
+        return;
+      }
       const wb = writeBatch(db);
       wb.set(
         doc(db, 'stockReturns', id),
@@ -1650,12 +1945,20 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         })
         .catch((err) => reportWriteError(err, OperationType.WRITE, `stockReturns/${id}`));
     },
-    [userProfile, state.activeBranch, state.batches, pushToast, reportWriteError]
+    [authUser, userProfile, state.activeBranch, state.batches, pushToast, reportWriteError]
   );
 
   const updateStockReturnStatus = useCallback(
     (id: string, status: StockReturnStatus) => {
       if (!userProfile) return;
+      if (!authUser) {
+        setState((prev) => ({
+          ...prev,
+          stockReturns: prev.stockReturns.map((r) => (r.id === id ? { ...r, status } : r)),
+        }));
+        pushToast(`Return ${id} marked as ${status}.`);
+        return;
+      }
       updateDoc(doc(db, 'stockReturns', sanitizeId(id)), { status })
         .then(() => {
           pushToast(`Return ${id} marked as ${status}.`);
@@ -1663,13 +1966,27 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         })
         .catch((err) => reportWriteError(err, OperationType.UPDATE, `stockReturns/${id}`));
     },
-    [userProfile, state.activeBranch, pushToast, reportWriteError]
+    [authUser, userProfile, state.activeBranch, pushToast, reportWriteError]
   );
 
   const addControlledLedgerEntry = useCallback(
     (entry: Omit<ControlledLedgerEntry, 'id' | 'createdAtLabel' | 'branch'>) => {
       if (!userProfile) return;
       const id = sanitizeId(`ctl-${Date.now()}`);
+      if (!authUser) {
+        const localEntry: ControlledLedgerEntry = {
+          ...entry,
+          id,
+          branch: state.activeBranch,
+          createdAtLabel: getNowTimestamp(),
+        };
+        setState((prev) => ({
+          ...prev,
+          controlledLedger: [localEntry, ...prev.controlledLedger],
+        }));
+        pushToast(`Controlled dispensing logged for ${entry.patientName} (witnessed by ${entry.witnessName}).`);
+        return;
+      }
       setDoc(
         doc(db, 'controlledLedger', id),
         serializeControlledEntry({ ...entry, branch: state.activeBranch }, userProfile.uid)
@@ -1687,12 +2004,18 @@ export function PharmacyProvider({ children }: { children: React.ReactNode }) {
         })
         .catch((err) => reportWriteError(err, OperationType.CREATE, `controlledLedger/${id}`));
     },
-    [userProfile, state.activeBranch, pushToast, reportWriteError]
+    [authUser, userProfile, state.activeBranch, pushToast, reportWriteError]
   );
 
   const resetDemoData = useCallback(() => {
+    if (!authUser) {
+      window.localStorage.removeItem(LOCAL_STATE_KEY);
+      setState(INITIAL_STATE);
+      pushToast('Reset local pharmacy data to defaults.', 'info');
+      return;
+    }
     initializeSeedData(true);
-  }, [initializeSeedData]);
+  }, [authUser, initializeSeedData, pushToast]);
 
   const value = useMemo<PharmacyContextValue>(
     () => ({

@@ -12,7 +12,6 @@ import {
 import { PharmacyProvider, usePharmacy } from './context/PharmacyContext';
 import { AppShell, ToastContainer } from './components/AppShell';
 import { PosPortalShell } from './components/PosPortalShell';
-import { AuthGate } from './components/AuthGate';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { DashboardView } from './views/DashboardView';
 import { ProductsView } from './views/ProductsView';
@@ -38,7 +37,6 @@ function NexPharmaRouter() {
     userProfile,
     isAdmin,
     isStaff,
-    isDbOffline,
     isSeeded,
     isDbLoading,
     isSeeding,
@@ -83,13 +81,8 @@ function NexPharmaRouter() {
     );
   }
 
-  if (!authUser || !userProfile) {
-    return (
-      <>
-        <AuthGate offline={isDbOffline} />
-        <ToastContainer />
-      </>
-    );
+  if (!userProfile) {
+    return null;
   }
 
   // Separated Portal 1: Customer Storefront & Patient Portal
@@ -124,7 +117,7 @@ function NexPharmaRouter() {
     );
   }
 
-  const showSeedBanner = isAdmin && !isSeeded && !isDbLoading;
+  const showSeedBanner = Boolean(authUser) && isAdmin && !isSeeded && !isDbLoading;
 
   // Separated Portal 4: Admin & Clinical Operations Suite
   return (
