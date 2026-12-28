@@ -9,7 +9,12 @@ import {
 } from '@phosphor-icons/react';
 import { usePharmacy } from '../context/PharmacyContext';
 import { StatusBadge } from '../components/UiPrimitives';
-import { Icon3D, type Icon3DName } from '../components/Icon3D';
+import {
+  CashCoinsIcon,
+  WarehouseStockIcon,
+  ProfitTrendIcon,
+  OrdersBagIcon,
+} from '../components/ClinicalIcons';
 import { downloadCsv, formatCurrency } from '../utils/format';
 import { useLanguage } from '../utils/i18n';
 import type { PharmacySettings } from '../types';
@@ -550,7 +555,7 @@ export function AnalyticsView() {
               ? `Gross ${formatCompact(liveMetrics.grossSales)} − ${formatCompact(liveMetrics.returnsTotal)} returns`
               : `Gross ${formatCompact(meta.grossSales)} − ${formatCompact(meta.returns)} returns`,
             subClass: 'text-primary',
-            icon3d: 'sales' as Icon3DName,
+            IconComp: CashCoinsIcon,
             spark: SIX_MONTH_PNL.map((m) => m.sales),
             sparkColor: '#087F65',
             delay: '80ms',
@@ -562,7 +567,7 @@ export function AnalyticsView() {
               ? `${netSales > 0 ? ((cogs / netSales) * 100).toFixed(1) : '0.0'}% of net sales · live cost`
               : '65.8% of net sales · FEFO costed',
             subClass: 'text-light-on-surface-variant',
-            icon3d: 'inventory' as Icon3DName,
+            IconComp: WarehouseStockIcon,
             spark: SIX_MONTH_PNL.map((m) => m.sales * 0.658),
             sparkColor: '#436559',
             delay: '140ms',
@@ -574,7 +579,7 @@ export function AnalyticsView() {
               ? `${netSales > 0 ? ((grossProfit / netSales) * 100).toFixed(1) : '0.0'}% live margin`
               : `34.2% margin (${meta.expDelta})`,
             subClass: 'text-primary',
-            icon3d: 'profit' as Icon3DName,
+            IconComp: ProfitTrendIcon,
             spark: SIX_MONTH_PNL.map((m) => m.profit),
             sparkColor: '#087F65',
             delay: '200ms',
@@ -586,20 +591,20 @@ export function AnalyticsView() {
               ? `After ${formatCompact(expenses)} waste write-offs`
               : `After ${formatCompact(expenses)} expenses`,
             subClass: 'text-light-on-surface-variant',
-            icon3d: 'accounting' as Icon3DName,
+            IconComp: OrdersBagIcon,
             spark: SIX_MONTH_PNL.map((m) => m.profit - m.expenses),
             sparkColor: '#2563EB',
             delay: '260ms',
           },
-        ].map(({ title, value, sub, subClass, icon3d, spark, sparkColor, delay }) => (
+        ].map(({ title, value, sub, subClass, IconComp, spark, sparkColor, delay }) => (
           <article
             key={title}
             className="xl:col-span-3 h-full bg-light-surface border border-light-outline-variant hover:border-primary/40 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-0.5 flex flex-col justify-between gap-2.5 animate-analytics-rise group"
             style={{ animationDelay: delay }}
           >
-            <header className="flex items-center justify-between gap-2">
+            <header className="flex items-start justify-between gap-2">
               <h2 className="text-[13px] font-medium text-light-on-surface-variant">{title}</h2>
-              <Icon3D name={icon3d} size={38} className="transition-transform duration-300 group-hover:scale-110" />
+              <IconComp size={34} className="transition-transform duration-300 group-hover:scale-105" />
             </header>
             <div className="flex items-end justify-between gap-2">
               <p className="text-xl lg:text-2xl font-bold text-light-on-surface tabular-nums leading-tight">

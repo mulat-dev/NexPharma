@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Calculator,
   MagnifyingGlass as Search,
@@ -10,33 +11,49 @@ import {
   Info,
   CheckCircle as CheckCircle2,
   SignOut as LogOut,
+  House,
+  Pill,
+  Package,
+  ShoppingBag,
+  ClipboardText,
+  Users,
+  ArrowCounterClockwise,
+  ShieldCheck,
+  ChartBar,
+  Sliders,
 } from '@phosphor-icons/react';
 import { BrandLogo } from './BrandLogo';
-import { Icon3D, type Icon3DName } from './Icon3D';
+import { PosTerminalIcon, StoreAwningIcon, CourierTruckIcon } from './ClinicalIcons';
 import { LiveClock, LiveShiftTimer } from './LiveClock';
 import { usePharmacy } from '../context/PharmacyContext';
 import { roleDisplayLabel } from '../services/firestoreService';
 import { LanguageToggle, useLanguage } from '../utils/i18n';
 import type { BranchName, RouteId, UserRole } from '../types';
 
+type NavIconComp = React.ComponentType<{
+  className?: string;
+  weight?: 'regular' | 'bold' | 'duotone' | 'fill';
+  'aria-hidden'?: boolean;
+}>;
+
 const NAV_ITEMS: {
   id: RouteId;
   label: string;
   labelKey: string;
-  icon3d: Icon3DName;
+  Icon: NavIconComp;
   badge?: 'inv' | 'rx';
   roles?: UserRole[];
 }[] = [
-  { id: 'dashboard', label: 'Dashboard', labelKey: 'nav.dashboard', icon3d: 'dashboard' },
-  { id: 'products', label: 'Products', labelKey: 'nav.products', icon3d: 'pills', roles: ['chief_pharmacist', 'branch_pharmacist', 'storekeeper'] },
-  { id: 'inventory', label: 'Inventory & Batches', labelKey: 'nav.inventory', icon3d: 'inventory', badge: 'inv', roles: ['chief_pharmacist', 'branch_pharmacist', 'storekeeper'] },
-  { id: 'purchases', label: 'Purchases & Forecasting', labelKey: 'nav.purchases', icon3d: 'purchases', roles: ['chief_pharmacist', 'branch_pharmacist', 'storekeeper'] },
-  { id: 'prescriptions', label: 'Prescriptions', labelKey: 'nav.prescriptions', icon3d: 'rx', badge: 'rx', roles: ['chief_pharmacist', 'branch_pharmacist'] },
-  { id: 'patients', label: 'Patients & Refills', labelKey: 'nav.patients', icon3d: 'patients', roles: ['chief_pharmacist', 'branch_pharmacist'] },
-  { id: 'returns', label: 'Returns & Waste', labelKey: 'nav.returns', icon3d: 'returns', roles: ['chief_pharmacist', 'branch_pharmacist', 'storekeeper'] },
-  { id: 'compliance', label: 'Controlled Ledger', labelKey: 'nav.compliance', icon3d: 'ledger', roles: ['chief_pharmacist', 'branch_pharmacist'] },
-  { id: 'accounting', label: 'Accounting & Reports', labelKey: 'nav.accounting', icon3d: 'accounting', roles: ['chief_pharmacist', 'accountant'] },
-  { id: 'settings', label: 'Administration', labelKey: 'nav.settings', icon3d: 'settings', roles: ['chief_pharmacist'] },
+  { id: 'dashboard', label: 'Dashboard', labelKey: 'nav.dashboard', Icon: House },
+  { id: 'products', label: 'Products', labelKey: 'nav.products', Icon: Pill, roles: ['chief_pharmacist', 'branch_pharmacist', 'storekeeper'] },
+  { id: 'inventory', label: 'Inventory & Batches', labelKey: 'nav.inventory', Icon: Package, badge: 'inv', roles: ['chief_pharmacist', 'branch_pharmacist', 'storekeeper'] },
+  { id: 'purchases', label: 'Purchases & Forecasting', labelKey: 'nav.purchases', Icon: ShoppingBag, roles: ['chief_pharmacist', 'branch_pharmacist', 'storekeeper'] },
+  { id: 'prescriptions', label: 'Prescriptions', labelKey: 'nav.prescriptions', Icon: ClipboardText, badge: 'rx', roles: ['chief_pharmacist', 'branch_pharmacist'] },
+  { id: 'patients', label: 'Patients & Refills', labelKey: 'nav.patients', Icon: Users, roles: ['chief_pharmacist', 'branch_pharmacist'] },
+  { id: 'returns', label: 'Returns & Waste', labelKey: 'nav.returns', Icon: ArrowCounterClockwise, roles: ['chief_pharmacist', 'branch_pharmacist', 'storekeeper'] },
+  { id: 'compliance', label: 'Controlled Ledger', labelKey: 'nav.compliance', Icon: ShieldCheck, roles: ['chief_pharmacist', 'branch_pharmacist'] },
+  { id: 'accounting', label: 'Accounting & Reports', labelKey: 'nav.accounting', Icon: ChartBar, roles: ['chief_pharmacist', 'accountant'] },
+  { id: 'settings', label: 'Administration', labelKey: 'nav.settings', Icon: Sliders, roles: ['chief_pharmacist'] },
 ];
 
 const BRANCHES: BranchName[] = [
@@ -129,6 +146,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
   const q = globalSearch.trim().toLowerCase();
   const matchingProducts = q
     ? state.products.filter(
@@ -156,10 +187,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col lg:flex-row bg-light-background text-light-on-background">
+    <div className="min-h-screen flex flex-col lg:flex-row bg-light-background text-light-on-background overflow-x-clip">
       {/* Persistent Desktop Sidebar (250px) */}
-      <aside className="hidden lg:flex w-[250px] min-h-screen shrink-0 bg-light-surface border-r border-light-outline-variant flex-col justify-between sticky top-0 h-screen no-print">
-        <div className="overflow-y-auto flex-1">
+      <aside className="hidden lg:flex w-[250px] shrink-0 bg-light-surface border-r border-light-outline-variant flex-col sticky top-0 h-[100dvh] overflow-hidden no-print">
+        <div className="overflow-y-auto flex-1 min-h-0 scrollbar-subtle">
           {/* Brand Header (72px) */}
           <div className="h-[72px] px-6 flex items-center justify-between border-b border-light-outline-variant">
             <button
@@ -184,36 +215,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {visibleNavItems.map((item) => {
               const isActive = activeRoute === item.id;
               const count = item.badge === 'inv' ? batchAlertCount : item.badge === 'rx' ? pendingRxCount : 0;
+              const NavIcon = item.Icon;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => handleNav(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`w-full flex items-center justify-between px-2.5 py-2 rounded-xl text-left transition-all duration-150 group ${
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition-all duration-150 group ${
                     isActive
-                      ? 'bg-primary-container text-on-primary-container font-semibold shadow-sm'
+                      ? 'bg-primary-container text-primary font-semibold shadow-xs'
                       : 'text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface font-medium'
                   }`}
                 >
-                  <span className="flex items-center gap-2.5 min-w-0">
-                    <Icon3D
-                      name={item.icon3d}
-                      size={22}
-                      className={`transition-transform duration-150 ${
-                        isActive ? 'scale-105' : 'group-hover:scale-110'
+                  <span className="flex items-center gap-3 min-w-0">
+                    <NavIcon
+                      weight={isActive ? 'duotone' : 'regular'}
+                      aria-hidden={true}
+                      className={`w-[19px] h-[19px] shrink-0 ${
+                        isActive ? 'text-primary' : 'text-light-on-surface-variant group-hover:text-light-on-surface'
                       }`}
                     />
                     <span className="text-[13px] truncate">{t(item.labelKey, item.label)}</span>
                   </span>
                   {item.badge && count > 0 ? (
                     <span
-                      className={`inline-flex items-center justify-center min-w-6 h-6 px-1.5 rounded-full text-xs font-semibold tabular-nums shrink-0 ${
+                      className={`inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full text-[11px] font-semibold tabular-nums shrink-0 ${
                         item.badge === 'inv'
                           ? 'bg-warning-container text-on-warning-container'
                           : isActive
-                          ? 'bg-light-surface text-on-primary-container'
-                          : 'bg-primary-container text-on-primary-container'
+                          ? 'bg-light-surface text-primary'
+                          : 'bg-primary-container text-primary'
                       }`}
                     >
                       {count}
@@ -235,25 +267,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <button
                 type="button"
                 onClick={() => switchPortal('pos')}
-                className="flex flex-col items-center gap-1 py-2 px-1 rounded-xl bg-light-surface border border-light-outline-variant hover:border-primary hover:shadow-sm transition-all text-[11px] font-semibold text-light-on-surface group"
+                className="flex flex-col items-center gap-1.5 py-2.5 px-1 rounded-xl bg-light-surface border border-light-outline-variant hover:border-primary hover:text-primary hover:shadow-sm transition-all text-[11px] font-semibold text-light-on-surface group"
               >
-                <Icon3D name="pos" size={24} className="group-hover:scale-110 transition-transform" />
+                <PosTerminalIcon size={22} className="text-light-on-surface-variant group-hover:text-primary transition-colors" />
                 {t('portal.pos', 'POS')}
               </button>
               <button
                 type="button"
                 onClick={() => switchPortal('store')}
-                className="flex flex-col items-center gap-1 py-2 px-1 rounded-xl bg-light-surface border border-light-outline-variant hover:border-primary hover:shadow-sm transition-all text-[11px] font-semibold text-light-on-surface group"
+                className="flex flex-col items-center gap-1.5 py-2.5 px-1 rounded-xl bg-light-surface border border-light-outline-variant hover:border-primary hover:text-primary hover:shadow-sm transition-all text-[11px] font-semibold text-light-on-surface group"
               >
-                <Icon3D name="store" size={24} className="group-hover:scale-110 transition-transform" />
+                <StoreAwningIcon size={22} className="text-light-on-surface-variant group-hover:text-primary transition-colors" />
                 {t('portal.store', 'Store')}
               </button>
               <button
                 type="button"
                 onClick={() => switchPortal('delivery')}
-                className="flex flex-col items-center gap-1 py-2 px-1 rounded-xl bg-light-surface border border-light-outline-variant hover:border-primary hover:shadow-sm transition-all text-[11px] font-semibold text-light-on-surface group"
+                className="flex flex-col items-center gap-1.5 py-2.5 px-1 rounded-xl bg-light-surface border border-light-outline-variant hover:border-primary hover:text-primary hover:shadow-sm transition-all text-[11px] font-semibold text-light-on-surface group"
               >
-                <Icon3D name="courier" size={24} className="group-hover:scale-110 transition-transform" />
+                <CourierTruckIcon size={22} className="text-light-on-surface-variant group-hover:text-primary transition-colors" />
                 {t('portal.courier', 'Courier')}
               </button>
             </div>
@@ -279,61 +311,93 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      {/* Mobile Navigation Drawer */}
-      {mobileMenuOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div
-            className="fixed inset-0 bg-[#172B27]/45"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <aside className="relative w-[270px] max-w-[85vw] bg-light-surface h-full flex flex-col justify-between shadow-xl">
-            <div className="overflow-y-auto">
-              <div className="h-[68px] px-4 flex items-center justify-between border-b border-light-outline-variant">
-                <div className="flex items-center gap-2.5">
-                  <BrandLogo variant="mark" size={34} />
-                  <span className="text-base font-semibold text-light-on-surface">NexPharma</span>
+      {/* Mobile Navigation Drawer (portaled to body to avoid clipping/stacking bugs) */}
+      {mobileMenuOpen && typeof document !== 'undefined'
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-[100] lg:hidden flex"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Mobile Navigation"
+            >
+              <div
+                className="absolute inset-0 z-0 bg-[#172B27]/45 backdrop-blur-[1px] touch-none"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-hidden="true"
+              />
+              <aside className="relative z-10 w-[280px] max-w-[85vw] h-full bg-light-surface flex flex-col overflow-hidden shadow-2xl">
+                {/* Drawer Header */}
+                <div className="shrink-0 h-[60px] px-4 flex items-center justify-between border-b border-light-outline-variant">
+                  <button
+                    type="button"
+                    onClick={() => handleNav('dashboard')}
+                    className="flex items-center gap-2.5 text-left"
+                  >
+                    <BrandLogo variant="mark" size={32} />
+                    <div className="flex flex-col leading-tight">
+                      <span className="text-sm font-semibold text-light-on-surface">NexPharma</span>
+                      <span className="text-[11px] text-light-on-surface-variant">Operations Suite</span>
+                    </div>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMobileMenuOpen(false)}
+                    aria-label="Close navigation menu"
+                    className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-light-on-surface hover:bg-light-surface-container shrink-0"
+                  >
+                    <X className="w-5 h-5" weight="bold" aria-hidden="true" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(false)}
-                  aria-label="Close navigation menu"
-                  className="p-2 rounded-lg text-light-on-surface-variant hover:bg-light-surface-container"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              <nav className="p-3 flex flex-col gap-1">
-                {visibleNavItems.map((item) => {
-                  const isActive = activeRoute === item.id;
-                  const count = item.badge === 'inv' ? batchAlertCount : item.badge === 'rx' ? pendingRxCount : 0;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleNav(item.id)}
-                      className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left ${
-                        isActive
-                          ? 'bg-primary-container text-on-primary-container font-semibold'
-                          : 'text-light-on-surface-variant hover:bg-light-surface-container'
-                      }`}
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <Icon3D name={item.icon3d} size={22} />
-                        <span className="text-sm">{t(item.labelKey, item.label)}</span>
+
+            {/* Scrollable Nav Items */}
+            <nav
+              aria-label="Mobile Primary Navigation"
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain scrollbar-subtle p-3 flex flex-col gap-1"
+            >
+              {visibleNavItems.map((item) => {
+                const isActive = activeRoute === item.id;
+                const count = item.badge === 'inv' ? batchAlertCount : item.badge === 'rx' ? pendingRxCount : 0;
+                const NavIcon = item.Icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNav(item.id)}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left transition-colors shrink-0 ${
+                      isActive
+                        ? 'bg-primary-container text-primary font-semibold'
+                        : 'text-light-on-surface-variant hover:bg-light-surface-container'
+                    }`}
+                  >
+                    <span className="flex items-center gap-3 min-w-0">
+                      <NavIcon
+                        weight={isActive ? 'duotone' : 'regular'}
+                        aria-hidden={true}
+                        className={`w-[19px] h-[19px] shrink-0 ${isActive ? 'text-primary' : 'text-light-on-surface-variant'}`}
+                      />
+                      <span className="text-[13px] truncate">{t(item.labelKey, item.label)}</span>
+                    </span>
+                    {item.badge && count > 0 ? (
+                      <span
+                        className={`text-[11px] font-semibold tabular-nums min-w-[22px] h-[22px] inline-flex items-center justify-center px-1.5 rounded-full shrink-0 ${
+                          item.badge === 'inv'
+                            ? 'bg-warning-container text-on-warning-container'
+                            : 'bg-primary-container text-primary'
+                        }`}
+                      >
+                        {count}
                       </span>
-                      {item.badge && count > 0 ? (
-                        <span className="text-xs font-semibold tabular-nums px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container">
-                          {count}
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </nav>
-            </div>
-            <div className="p-3 border-t border-light-outline-variant bg-light-surface-container-low flex flex-col gap-3">
+                    ) : null}
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* Fixed Drawer Footer (Always Visible) */}
+            <div className="shrink-0 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-light-outline-variant bg-light-surface-container-low flex flex-col gap-2.5">
               <div className="flex flex-col gap-1.5">
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-light-on-surface-variant">
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-light-on-surface-variant px-0.5">
                   {t('header.switchPortal', 'Switch Portal')}
                 </span>
                 <div className="grid grid-cols-3 gap-1.5">
@@ -343,9 +407,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       switchPortal('pos');
                       setMobileMenuOpen(false);
                     }}
-                    className="flex flex-col items-center gap-1 py-2 px-1 rounded-xl bg-light-surface border border-light-outline-variant text-[11px] font-semibold text-light-on-surface"
+                    className="flex flex-col items-center gap-1 py-2 px-1 rounded-xl bg-light-surface border border-light-outline-variant text-[11px] font-semibold text-light-on-surface active:scale-[0.98]"
                   >
-                    <Icon3D name="pos" size={22} />
+                    <PosTerminalIcon size={19} className="text-light-on-surface-variant" />
                     {t('portal.pos', 'POS')}
                   </button>
                   <button
@@ -354,9 +418,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       switchPortal('store');
                       setMobileMenuOpen(false);
                     }}
-                    className="flex flex-col items-center gap-1 py-2 px-1 rounded-xl bg-light-surface border border-light-outline-variant text-[11px] font-semibold text-light-on-surface"
+                    className="flex flex-col items-center gap-1 py-2 px-1 rounded-xl bg-light-surface border border-light-outline-variant text-[11px] font-semibold text-light-on-surface active:scale-[0.98]"
                   >
-                    <Icon3D name="store" size={22} />
+                    <StoreAwningIcon size={19} className="text-light-on-surface-variant" />
                     {t('portal.store', 'Store')}
                   </button>
                   <button
@@ -365,9 +429,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       switchPortal('delivery');
                       setMobileMenuOpen(false);
                     }}
-                    className="flex flex-col items-center gap-1 py-2 px-1 rounded-xl bg-light-surface border border-light-outline-variant text-[11px] font-semibold text-light-on-surface"
+                    className="flex flex-col items-center gap-1 py-2 px-1 rounded-xl bg-light-surface border border-light-outline-variant text-[11px] font-semibold text-light-on-surface active:scale-[0.98]"
                   >
-                    <Icon3D name="courier" size={22} />
+                    <CourierTruckIcon size={19} className="text-light-on-surface-variant" />
                     {t('portal.courier', 'Courier')}
                   </button>
                 </div>
@@ -377,37 +441,40 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <LanguageToggle compact />
               </div>
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-light-outline-variant">
-                <LiveClock className="inline-flex" />
+                <LiveClock className="inline-flex text-[11px] px-2 py-1" />
                 <button
                   type="button"
                   onClick={() => {
                     setMobileMenuOpen(false);
                     signOut();
                   }}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-error hover:bg-error-container/40 transition-colors"
+                  className="inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold text-error hover:bg-error-container/40 transition-colors whitespace-nowrap shrink-0"
                 >
                   <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                   {t('header.signOut', 'Sign out')}
                 </button>
               </div>
             </div>
-          </aside>
-        </div>
-      ) : null}
+            </aside>
+          </div>,
+          document.body
+        )
+        : null}
 
       {/* Main Workspace Column */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Header Bar */}
         <header className="bg-light-surface border-b border-light-outline-variant sticky top-0 z-30 no-print">
-          <div className="h-[64px] lg:h-[72px] px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-2 sm:gap-3">
+          <div className="h-[60px] lg:h-[72px] px-3 sm:px-4 lg:px-6 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
-              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-light-outline-variant text-light-on-surface-variant hover:bg-light-surface-container shrink-0"
+              aria-expanded={mobileMenuOpen}
+              className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container shrink-0 shadow-2xs"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-5 h-5" weight="bold" aria-hidden="true" />
             </button>
 
             {/* Branch Selector */}
@@ -718,7 +785,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Main Workspace Content */}
-        <main className="flex-1 p-4 lg:p-7 flex flex-col gap-6 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 min-w-0 p-3.5 sm:p-5 lg:p-7 flex flex-col gap-5 sm:gap-6 max-w-[1440px] w-full mx-auto">
           {children}
         </main>
       </div>

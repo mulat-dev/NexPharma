@@ -2,7 +2,15 @@ import { useMemo, useState } from 'react';
 import {
   DownloadSimple as Download,
 } from '@phosphor-icons/react';
-import { Icon3D } from '../components/Icon3D';
+import {
+  CashCoinsIcon,
+  CashCoinsMutedIcon,
+  ProfitTrendIcon,
+  WarehouseStockIcon,
+  ExpiryHourglassIcon,
+  RxClipboardIcon,
+  OrdersBagIcon,
+} from '../components/ClinicalIcons';
 import { usePharmacy } from '../context/PharmacyContext';
 import { StatusBadge } from '../components/UiPrimitives';
 import {
@@ -12,15 +20,39 @@ import {
   getBatchStatus,
 } from '../utils/format';
 
-const WEEKLY_DATA = [
-  { day: 'Mon', sales: 10420, profit: 3560, salesPct: 62, profitPct: 24 },
-  { day: 'Tue', sales: 12180, profit: 4190, salesPct: 74, profitPct: 28 },
-  { day: 'Wed', sales: 11340, profit: 3880, salesPct: 68, profitPct: 25 },
-  { day: 'Thu', sales: 13950, profit: 4770, salesPct: 86, profitPct: 32 },
-  { day: 'Fri', sales: 15120, profit: 5180, salesPct: 92, profitPct: 35 },
-  { day: 'Sat', sales: 13185, profit: 4510, salesPct: 79, profitPct: 29 },
-  { day: 'Sun', sales: 14820, profit: 5070, salesPct: 89, profitPct: 34 },
+const WEEKLY_BASE = [
+  { offsetDays: -6, sales: 28400, profit: 8950, marginPct: 31.5 },
+  { offsetDays: -5, sales: 33900, profit: 11850, marginPct: 35.0 },
+  { offsetDays: -4, sales: 30800, profit: 9250, marginPct: 30.0 },
+  { offsetDays: -3, sales: 39200, profit: 14120, marginPct: 36.0 },
+  { offsetDays: -2, sales: 42150, profit: 15600, marginPct: 37.0 },
+  { offsetDays: -1, sales: 36200, profit: 11900, marginPct: 32.9 },
+  { offsetDays: 0, sales: 42800, profit: 15450, marginPct: 36.1 },
 ];
+
+function buildSmoothCurvePath(pts: { x: number; y: number }[]): string {
+  if (pts.length === 0) return '';
+  if (pts.length === 1) return `M ${pts[0].x} ${pts[0].y}`;
+  let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[Math.min(pts.length - 1, i + 2)];
+    const cp1x = p1.x + (p2.x - p0.x) / 6;
+    const cp1y = p1.y + (p2.y - p0.y) / 6;
+    const cp2x = p2.x - (p3.x - p1.x) / 6;
+    const cp2y = p2.y - (p3.y - p1.y) / 6;
+    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  }
+  return d;
+}
+
+function getShortDayLabel(offsetDays: number): string {
+  const dt = new Date();
+  dt.setDate(dt.getDate() + offsetDays);
+  return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
 
 export function DashboardView() {
   const {
@@ -62,14 +94,6 @@ export function DashboardView() {
       state.prescriptions
         .filter((p) => p.status === 'Pending' || p.status === 'Under Review')
         .slice(0, 3),
-    [state.prescriptions]
-  );
-
-  const urgentRxCount = useMemo(
-    () =>
-      state.prescriptions.filter(
-        (p) => (p.status === 'Pending' || p.status === 'Under Review') && p.isUrgent
-      ).length,
     [state.prescriptions]
   );
 
@@ -134,24 +158,24 @@ export function DashboardView() {
       {/* 12-Column KPI Summary Grid */}
       <section aria-label="Key Performance Metrics" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-12 gap-4 items-stretch">
         <article className="xl:col-span-3 h-full bg-light-surface border border-light-outline-variant hover:border-emerald-300 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-2 group">
-          <header className="flex items-center justify-between gap-2">
+          <header className="flex items-start justify-between gap-2">
             <h2 className="text-[13px] font-medium text-light-on-surface-variant">Today&apos;s Sales</h2>
-            <Icon3D name="sales" size={40} className="group-hover:scale-110 transition-transform" />
+            <CashCoinsIcon size={36} className="group-hover:scale-105 transition-transform" />
           </header>
           <div className="flex flex-col gap-1">
             <p className="text-2xl font-bold text-light-on-surface tabular-nums tracking-tight">
               {formatCurrency(todaySales, currency)}
             </p>
-            <p className="text-[13px] text-primary tabular-nums">
+            <p className="text-[13px] font-medium text-primary tabular-nums">
               +12.4% vs. yesterday ({totalOrdersToday} orders)
             </p>
           </div>
         </article>
 
         <article className="xl:col-span-3 h-full bg-light-surface border border-light-outline-variant hover:border-cyan-300 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-2 group">
-          <header className="flex items-center justify-between gap-2">
+          <header className="flex items-start justify-between gap-2">
             <h2 className="text-[13px] font-medium text-light-on-surface-variant">Monthly Gross Profit</h2>
-            <Icon3D name="profit" size={40} className="group-hover:scale-110 transition-transform" />
+            <ProfitTrendIcon size={36} className="group-hover:scale-105 transition-transform" />
           </header>
           <div className="flex flex-col gap-1">
             <p className="text-2xl font-bold text-light-on-surface tabular-nums tracking-tight">
@@ -163,10 +187,10 @@ export function DashboardView() {
           </div>
         </article>
 
-        <article className="xl:col-span-3 h-full bg-light-surface border border-light-outline-variant hover:border-indigo-300 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-2 group">
-          <header className="flex items-center justify-between gap-2">
+        <article className="xl:col-span-3 h-full bg-light-surface border border-light-outline-variant hover:border-teal-300 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-2 group">
+          <header className="flex items-start justify-between gap-2">
             <h2 className="text-[13px] font-medium text-light-on-surface-variant">Eligible Stock Value</h2>
-            <Icon3D name="inventory" size={40} className="group-hover:scale-110 transition-transform" />
+            <WarehouseStockIcon size={36} className="group-hover:scale-105 transition-transform" />
           </header>
           <div className="flex flex-col gap-1">
             <p className="text-2xl font-bold text-light-on-surface tabular-nums tracking-tight">
@@ -178,17 +202,25 @@ export function DashboardView() {
           </div>
         </article>
 
-        <article className="xl:col-span-3 h-full bg-light-surface border border-light-outline-variant hover:border-amber-300 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-2 group">
-          <header className="flex items-center justify-between gap-2">
-            <h2 className="text-[13px] font-medium text-light-on-surface-variant">Pending Rx Queue</h2>
-            <Icon3D name="rx" size={40} className="group-hover:scale-110 transition-transform" />
+        <article
+          onClick={() => setActiveRoute('inventory')}
+          className="xl:col-span-3 h-full bg-light-surface border border-light-outline-variant hover:border-amber-300 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex flex-col justify-between gap-2 group cursor-pointer"
+        >
+          <header className="flex items-start justify-between gap-2">
+            <h2 className="text-[13px] font-medium text-light-on-surface-variant">Expiring Soon (FEFO)</h2>
+            <ExpiryHourglassIcon size={36} className="group-hover:scale-105 transition-transform" />
           </header>
           <div className="flex flex-col gap-1">
             <p className="text-2xl font-bold text-light-on-surface tabular-nums tracking-tight">
-              {pendingRxCount}
+              {formatCurrency(
+                state.batches
+                  .filter((b) => getBatchStatus(b, state.settings.expiryWindowDays) === 'Expiring')
+                  .reduce((sum, b) => sum + getBatchAvailable(b) * b.unitCost, 0),
+                currency
+              )}
             </p>
-            <p className="text-[13px] text-on-warning-container tabular-nums">
-              {urgentRxCount} urgent · {batchAlertCount} batch alerts active
+            <p className="text-[13px] font-medium text-[#B86E08] tabular-nums">
+              {batchAlertCount} batches &lt; {state.settings.expiryWindowDays}d · {pendingRxCount} Rx pending
             </p>
           </div>
         </article>
@@ -196,86 +228,229 @@ export function DashboardView() {
 
       {/* Middle 12-Column Row: Sales Trend (8 cols) + Prescription Queue (4 cols) */}
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-stretch">
-        <article className="xl:col-span-8 bg-light-surface border border-light-outline-variant rounded-2xl p-6 shadow-sm flex flex-col justify-between gap-4">
-          <header className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <Icon3D name="accounting" size={30} />
-              <div className="flex flex-col gap-0.5">
-                <h2 className="text-xl font-semibold text-light-on-surface">Sales &amp; Gross Profit Trend</h2>
-                <p className="text-[13px] text-light-on-surface-variant">
-                  Combined POS and online store revenue over the past 7 days
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-4">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-light-on-surface-variant">
-                <span className="w-2.5 h-2.5 rounded-sm bg-primary inline-block" />
-                Net Sales
-              </span>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-light-on-surface-variant">
-                <span className="w-2.5 h-2.5 rounded-sm bg-primary-container border border-primary inline-block" />
-                Gross Profit
-              </span>
-            </div>
-          </header>
+        {(() => {
+          const posCount = state.orders.filter((o) => o.channel !== 'Online').length;
+          const totalOrd = Math.max(1, state.orders.length);
+          const posPct = state.orders.length > 0 ? Math.round((posCount / totalOrd) * 100) : 82;
+          const onlinePct = 100 - posPct;
+          const sym = currency === 'ETB' ? 'Br ' : currency === 'EUR' ? '€' : currency === 'GBP' ? '£' : '$';
+          const chartSeries = WEEKLY_BASE.map((d) => {
+            const isToday = d.offsetDays === 0;
+            const sales = isToday ? d.sales + extraOrdersTotal : d.sales;
+            const profit = isToday ? d.profit + extraOrdersTotal * 0.342 : d.profit;
+            const margin = sales > 0 ? (profit / sales) * 100 : d.marginPct;
+            return {
+              label: getShortDayLabel(d.offsetDays),
+              sales,
+              profit,
+              margin,
+            };
+          });
+          const maxAxis = Math.ceil(Math.max(50000, ...chartSeries.map((c) => c.sales)) / 10000) * 10000;
+          const totalSales7d = chartSeries.reduce((s, c) => s + c.sales, 0);
+          const totalProfit7d = chartSeries.reduce((s, c) => s + c.profit, 0);
 
-          <div className="w-full pt-2">
-            <div className="grid grid-cols-7 gap-2 items-end h-56 pt-6 border-b border-light-outline-variant pb-2 relative">
-              {WEEKLY_DATA.map((d) => {
-                const isSunday = d.day === 'Sun';
-                const salesVal = isSunday ? d.sales + extraOrdersTotal : d.sales;
-                const profitVal = isSunday ? d.profit + extraOrdersTotal * 0.342 : d.profit;
-                const isHovered = hoveredDay === d.day;
-                return (
-                  <div
-                    key={d.day}
-                    className="flex flex-col items-center gap-2 h-full justify-end relative group cursor-pointer"
-                    onMouseEnter={() => setHoveredDay(d.day)}
-                    onMouseLeave={() => setHoveredDay(null)}
-                  >
-                    {isHovered ? (
-                      <div className="absolute -top-2 left-1/2 -translate-x-1/2 bg-light-on-surface text-white text-[11px] rounded-lg px-2.5 py-1.5 shadow-lg whitespace-nowrap z-10 pointer-events-none tabular-nums">
-                        <div className="font-semibold">{d.day}</div>
-                        <div>Sales: {formatCurrency(salesVal, currency)}</div>
-                        <div className="text-primary-container">Profit: {formatCurrency(profitVal, currency)}</div>
-                      </div>
-                    ) : null}
-                    <div className="w-full max-w-[44px] flex items-end justify-center gap-1.5 h-40">
-                      <div
-                        className="w-4 bg-primary rounded-t-sm transition-opacity duration-150 group-hover:opacity-90"
-                        style={{ height: `${Math.min(100, d.salesPct + (isSunday && extraOrdersTotal > 0 ? 4 : 0))}%` }}
-                      />
-                      <div
-                        className="w-4 bg-primary-container border border-primary rounded-t-sm transition-opacity duration-150 group-hover:opacity-80"
-                        style={{ height: `${Math.min(100, d.profitPct)}%` }}
-                      />
-                    </div>
-                    <span
-                      className={`text-xs tabular-nums ${
-                        isSunday ? 'text-light-on-surface font-semibold' : 'text-light-on-surface-variant font-medium'
-                      }`}
-                    >
-                      {d.day}
+          const W = 680;
+          const H = 235;
+          const padL = 52;
+          const padR = 16;
+          const padT = 14;
+          const padB = 30;
+          const plotW = W - padL - padR;
+          const plotH = H - padT - padB;
+          const stepX = plotW / chartSeries.length;
+          const barW = Math.min(26, stepX * 0.28);
+          const yForVal = (v: number) => padT + plotH - (v / maxAxis) * plotH;
+          // Margin curve mapped cleanly across the 18%-50% visual band in middle of plot
+          const marginPts = chartSeries.map((c, idx) => ({
+            x: padL + idx * stepX + stepX / 2,
+            y: padT + plotH - ((Math.min(48, Math.max(18, c.margin)) - 12) / 42) * plotH,
+          }));
+          const curvePath = buildSmoothCurvePath(marginPts);
+          const yTicks = [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => Math.round(maxAxis * t));
+          const hoveredItem = hoveredDay ? chartSeries.find((c) => c.label === hoveredDay) ?? null : null;
+
+          return (
+            <article className="xl:col-span-8 bg-light-surface border border-light-outline-variant rounded-2xl p-4 sm:p-6 shadow-sm flex flex-col justify-between gap-4 min-w-0">
+              <header className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div className="flex items-start gap-3 min-w-0">
+                  <CashCoinsMutedIcon size={28} className="mt-0.5" />
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <h2 className="text-lg sm:text-xl font-semibold text-light-on-surface leading-snug">
+                      Sales &amp; Gross Profit Trend
+                    </h2>
+                    <p className="text-xs sm:text-[13px] text-light-on-surface-variant">
+                      Combined POS and online store revenue over the past 7 days
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-col items-start sm:items-end gap-1.5 shrink-0">
+                  <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs font-medium text-light-on-surface-variant">
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#087F65] inline-block" />
+                      Net Sales
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#8EC7B1] inline-block" />
+                      Gross Profit
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#C98212] inline-block" />
+                      Gross Margin %
                     </span>
                   </div>
-                );
-              })}
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
-              <span className="text-[13px] text-light-on-surface-variant tabular-nums">
-                7-Day Total: {formatCurrency(91015 + extraOrdersTotal, currency)} Net Sales ·{' '}
-                {formatCurrency(31160 + extraOrdersTotal * 0.342, currency)} Gross Profit
-              </span>
-              <span className="text-xs font-semibold text-primary tabular-nums">POS 64% / Online 36%</span>
-            </div>
-          </div>
-        </article>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full border border-light-outline-variant bg-light-surface-container-low text-[11px] font-semibold text-light-on-surface-variant tabular-nums whitespace-nowrap">
+                    {posPct}% POS · {onlinePct}% Online
+                  </span>
+                </div>
+              </header>
+
+              <div className="relative w-full overflow-x-auto scrollbar-subtle -mx-1 px-1">
+                <svg
+                  viewBox={`0 0 ${W} ${H}`}
+                  className="w-full min-w-[460px] sm:min-w-0 h-[215px] sm:h-[235px] overflow-visible"
+                  role="img"
+                  aria-label="Combo chart showing 7-day Net Sales, Gross Profit bars, and Gross Margin percentage trend curve"
+                >
+                  {/* Horizontal gridlines + Y-axis labels */}
+                  {yTicks.map((tick) => {
+                    const y = yForVal(tick);
+                    const lbl = tick === 0 ? `${sym}0` : `${sym}${Math.round(tick / 1000)}k`;
+                    return (
+                      <g key={tick}>
+                        <line
+                          x1={padL}
+                          x2={W - padR}
+                          y1={y}
+                          y2={y}
+                          stroke={tick === 0 ? '#D4DDD9' : '#EBF0EE'}
+                          strokeWidth={tick === 0 ? '1.2' : '1'}
+                        />
+                        <text
+                          x={padL - 10}
+                          y={y + 4}
+                          textAnchor="end"
+                          fontSize="11"
+                          fill="#526C65"
+                        >
+                          {lbl}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {/* Paired vertical bars */}
+                  {chartSeries.map((c, idx) => {
+                    const center = padL + idx * stepX + stepX / 2;
+                    const salesH = Math.max(4, (c.sales / maxAxis) * plotH);
+                    const profitH = Math.max(4, (c.profit / maxAxis) * plotH);
+                    const isHover = hoveredDay === c.label;
+                    return (
+                      <g
+                        key={c.label}
+                        className="cursor-pointer"
+                        onMouseEnter={() => setHoveredDay(c.label)}
+                        onMouseLeave={() => setHoveredDay(null)}
+                      >
+                        <rect
+                          x={padL + idx * stepX + 4}
+                          y={padT}
+                          width={stepX - 8}
+                          height={plotH}
+                          rx="8"
+                          fill={isHover ? '#E0F5ED' : 'transparent'}
+                          fillOpacity="0.45"
+                        />
+                        {/* Net Sales bar */}
+                        <rect
+                          x={center - barW - 2}
+                          y={padT + plotH - salesH}
+                          width={barW}
+                          height={salesH}
+                          rx="4"
+                          fill="#087F65"
+                          className="animate-bar-grow-y"
+                        />
+                        {/* Gross Profit bar */}
+                        <rect
+                          x={center + 2}
+                          y={padT + plotH - profitH}
+                          width={barW}
+                          height={profitH}
+                          rx="4"
+                          fill="#8EC7B1"
+                          className="animate-bar-grow-y"
+                        />
+                        {/* X-axis Date label */}
+                        <text
+                          x={center}
+                          y={H - 8}
+                          textAnchor="middle"
+                          fontSize="11"
+                          fontWeight={idx === chartSeries.length - 1 ? '600' : '500'}
+                          fill={idx === chartSeries.length - 1 ? '#172B27' : '#526C65'}
+                        >
+                          {c.label}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {/* Smooth Gross Margin % overlay curve */}
+                  <path
+                    d={curvePath}
+                    fill="none"
+                    stroke="#C98212"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="pointer-events-none animate-svg-draw"
+                  />
+                  {marginPts.map((pt, idx) => {
+                    const isHover = hoveredDay === chartSeries[idx].label;
+                    return isHover ? (
+                      <circle
+                        key={`pt-${idx}`}
+                        cx={pt.x}
+                        cy={pt.y}
+                        r="5"
+                        fill="#C98212"
+                        stroke="#FFFFFF"
+                        strokeWidth="2"
+                        className="pointer-events-none"
+                      />
+                    ) : null;
+                  })}
+                </svg>
+
+                {hoveredItem ? (
+                  <div className="absolute top-2 right-4 bg-[#172B27] text-white text-[11px] rounded-xl px-3 py-2 shadow-lg pointer-events-none z-10 tabular-nums">
+                    <div className="font-semibold mb-0.5">{hoveredItem.label}</div>
+                    <div>Net Sales: {formatCurrency(hoveredItem.sales, currency)}</div>
+                    <div className="text-[#9EE0C5]">Gross Profit: {formatCurrency(hoveredItem.profit, currency)}</div>
+                    <div className="text-[#F8C96D]">Gross Margin: {hoveredItem.margin.toFixed(1)}%</div>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-light-outline-variant">
+                <span className="text-[13px] text-light-on-surface-variant tabular-nums">
+                  7-Day Total: {formatCurrency(totalSales7d, currency)} Net Sales ·{' '}
+                  {formatCurrency(totalProfit7d, currency)} Gross Profit
+                </span>
+                <span className="text-xs font-semibold text-primary tabular-nums">
+                  Avg Margin {((totalProfit7d / Math.max(1, totalSales7d)) * 100).toFixed(1)}%
+                </span>
+              </div>
+            </article>
+          );
+        })()}
 
         {/* Prescription Review Queue Card */}
         <article className="xl:col-span-4 bg-light-surface border border-light-outline-variant rounded-2xl p-6 shadow-sm flex flex-col justify-between gap-4">
           <header className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-3">
-              <Icon3D name="rx" size={30} />
+            <div className="flex items-start gap-2.5">
+              <RxClipboardIcon size={28} className="mt-0.5" />
               <div className="flex flex-col gap-0.5">
                 <h2 className="text-xl font-semibold text-light-on-surface">Prescription Queue</h2>
                 <p className="text-[13px] text-light-on-surface-variant">Awaiting licensed pharmacist review</p>
@@ -336,7 +511,7 @@ export function DashboardView() {
         <article className="xl:col-span-7 bg-light-surface border border-light-outline-variant rounded-2xl overflow-hidden shadow-sm flex flex-col">
           <header className="p-6 border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3">
-              <Icon3D name="warning" size={30} />
+              <ExpiryHourglassIcon size={28} />
               <div className="flex flex-col gap-0.5">
                 <h2 className="text-xl font-semibold text-light-on-surface">Batch Expiry &amp; Low-Stock Alerts</h2>
                 <p className="text-[13px] text-light-on-surface-variant">
@@ -433,7 +608,7 @@ export function DashboardView() {
         <article className="xl:col-span-5 bg-light-surface border border-light-outline-variant rounded-2xl overflow-hidden shadow-sm flex flex-col">
           <header className="p-6 border-b border-light-outline-variant flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3">
-              <Icon3D name="purchases" size={30} />
+              <OrdersBagIcon size={28} />
               <div className="flex flex-col gap-0.5">
                 <h2 className="text-xl font-semibold text-light-on-surface">Recent Orders</h2>
                 <p className="text-[13px] text-light-on-surface-variant">Latest POS &amp; online store transactions</p>
