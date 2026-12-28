@@ -25,6 +25,7 @@ import {
 import { BrandLogo } from './BrandLogo';
 import { PosTerminalIcon, StoreAwningIcon, CourierTruckIcon } from './ClinicalIcons';
 import { LiveClock, LiveShiftTimer } from './LiveClock';
+import { PWAInstallButton } from './PWAInstallButton';
 import { usePharmacy } from '../context/PharmacyContext';
 import { roleDisplayLabel } from '../services/firestoreService';
 import { LanguageToggle, useLanguage } from '../utils/i18n';
@@ -290,6 +291,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
           </div>
+          <PWAInstallButton variant="sidebar" />
           <div className="flex flex-col gap-0.5 pt-2 border-t border-light-outline-variant">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-light-on-surface-variant tabular-nums">
@@ -436,6 +438,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   </button>
                 </div>
               </div>
+              <PWAInstallButton variant="sidebar" onAction={() => setMobileMenuOpen(false)} />
               <div className="pt-2 border-t border-light-outline-variant flex items-center justify-between gap-2">
                 <LiveShiftTimer shiftNumber={state.shiftNumber} shiftOpen={state.shiftOpen} />
                 <LanguageToggle compact />
@@ -614,6 +617,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             ) : null}
 
             <LiveClock className="hidden lg:inline-flex" />
+
+            <PWAInstallButton variant="header" />
 
             <div className="hidden sm:inline-flex shrink-0">
               <LanguageToggle compact />

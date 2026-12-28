@@ -5,6 +5,7 @@ import {
 } from '@phosphor-icons/react';
 import { BrandLogo } from './BrandLogo';
 import { LiveClock, LiveShiftTimer } from './LiveClock';
+import { PWAInstallButton } from './PWAInstallButton';
 import { usePharmacy } from '../context/PharmacyContext';
 import { roleDisplayLabel } from '../services/firestoreService';
 import { LanguageToggle, useLanguage } from '../utils/i18n';
@@ -39,6 +40,7 @@ export function PosPortalShell({ children }: { children: React.ReactNode }) {
         </div>
         <div className="flex items-center gap-2 shrink-0">
           <LiveClock className="hidden md:inline-flex" />
+          <PWAInstallButton variant="header" />
           <LanguageToggle compact />
           {canAccessAdmin ? (
             <button

@@ -13,6 +13,7 @@ import { PharmacyProvider, usePharmacy } from './context/PharmacyContext';
 import { AppShell, ToastContainer } from './components/AppShell';
 import { PosPortalShell } from './components/PosPortalShell';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { DashboardView } from './views/DashboardView';
 import { ProductsView } from './views/ProductsView';
 import { InventoryView } from './views/InventoryView';
@@ -202,6 +203,7 @@ export default function App() {
               </div>
             ) : null}
             <NexPharmaRouter />
+            <OfflineIndicator />
           </PharmacyProvider>
         </LanguageProvider>
       </IconContext.Provider>

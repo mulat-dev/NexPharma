@@ -1,6 +1,9 @@
 import { createRoot } from 'react-dom/client';
+import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
+
+registerSW({ immediate: true });
 
 // Register global Google Maps auth & tile quota listeners before rendering.
 (window as unknown as { gm_authFailure?: () => void }).gm_authFailure = () => {
